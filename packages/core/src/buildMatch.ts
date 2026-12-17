@@ -80,6 +80,33 @@ export function singleCandidateMatch(
 }
 
 /**
+ * Like `singleCandidateMatch`, for a rule whose only support is field
+ * evidence (serials observed on photographed instruments) rather than a
+ * published table. The decode is capped at 'medium' so readers can tell it
+ * apart from a sourced rule; a year mismatch still drops to review/rejected
+ * (a cap, unlike an override, never hides a mismatch).
+ */
+export function fieldEvidenceMatch(
+  serial: string,
+  decodedYear: number | null,
+  brandFormat: string,
+  listingYear: number | null,
+  decodedDate: { month?: number | null; day?: number | null } | null = null,
+): SerialMatch {
+  const cand: SerialMatchCandidate = {
+    serial,
+    decodedYear,
+    decodedMonth: decodedDate?.month ?? null,
+    decodedDay: decodedDate?.day ?? null,
+    brandFormat,
+    sourceTag: null,
+    confidenceCap: 'medium',
+    confidenceOverride: null,
+  };
+  return buildMatch(serial, [cand], cand, listingYear);
+}
+
+/**
  * Convert a day-of-year (1–366) to month + day-of-month for a given year.
  * Returns `null` if the DOY is out of range for that year (e.g. 366 in a
  * non-leap year).

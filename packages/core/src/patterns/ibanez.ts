@@ -1,7 +1,11 @@
 import { buildMatch, singleCandidateMatch } from '../buildMatch.js';
 import type { SerialMatch, SerialMatchCandidate } from '../types.js';
 
-export function matchIbanez(text: string, listingYear: number | null): SerialMatch | null {
+export function matchIbanez(
+  text: string,
+  listingYear: number | null,
+  _modelHint: string | null = null,
+): SerialMatch | null {
   // Pre-F Japan letter-month prefix (1975-1988).
   // Letter encodes month A=Jan..L=Dec, YY is year suffix 75-88.
   //

@@ -18,6 +18,7 @@ import { matchRickenbacker } from './patterns/rickenbacker.js';
 import { matchSchecter } from './patterns/schecter.js';
 import { matchSire } from './patterns/sire.js';
 import { matchSquier } from './patterns/squier.js';
+import { matchYamaha } from './patterns/yamaha.js';
 import type { MatchOptions, SerialMatch } from './types.js';
 
 export const SUPPORTED_BRANDS = new Set([
@@ -40,6 +41,7 @@ export const SUPPORTED_BRANDS = new Set([
   'esp',
   'ltd',
   'music man',
+  'yamaha',
 ]);
 
 type BrandMatcher = (
@@ -57,7 +59,7 @@ const BRAND_MATCHERS: Record<string, BrandMatcher> = {
   prs: (t, y, h, _c, _ty) => matchPrs(t, y, h),
   heritage: (t, y, _h, _c, _ty) => matchHeritage(t, y),
   sire: (t, y, _h, _c, _ty) => matchSire(t, y),
-  ibanez: (t, y, _h, _c, _ty) => matchIbanez(t, y),
+  ibanez: (t, y, h, _c, _ty) => matchIbanez(t, y, h),
   gretsch: (t, y, _h, _c, _ty) => matchGretsch(t, y),
   rickenbacker: (t, y, _h, _c, _ty) => matchRickenbacker(t, y),
   jackson: (t, y, _h, _c, _ty) => matchJackson(t, y),
@@ -70,6 +72,7 @@ const BRAND_MATCHERS: Record<string, BrandMatcher> = {
   esp: (t, y, _h, _c, _ty) => matchEsp(t, y),
   ltd: (t, y, _h, _c, _ty) => matchEsp(t, y),
   'music man': (t, y, _h, _c, _ty) => matchMusicMan(t, y),
+  yamaha: (t, y, _h, _c, _ty) => matchYamaha(t, y),
 };
 
 /**
