@@ -12,6 +12,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { contentDateFor } from '../src/lib/pageDates.mjs';
 
 const webRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = join(webRoot, 'dist');
@@ -140,6 +141,33 @@ if (notFound) {
   if (home && notFound.description === home.description) {
     fail('/404.html', 'description is the same as the home description');
   }
+}
+
+// ----------------------------------------------------------------- sitemap
+
+const SITE = 'https://guitarserials.org';
+const sitemapFile = join(dist, 'sitemap-0.xml');
+if (!existsSync(sitemapFile)) fail('sitemap-0.xml', 'missing');
+else {
+  const xml = readFileSync(sitemapFile, 'utf8');
+  if (/<priority>/.test(xml)) fail('sitemap-0.xml', 'has <priority>');
+  if (/<changefreq>/.test(xml)) fail('sitemap-0.xml', 'has <changefreq>');
+  const urls = [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((m) => ({
+    loc: decode(m[1].match(/<loc>([^<]*)<\/loc>/)?.[1] ?? ''),
+    lastmod: m[1].match(/<lastmod>([^<]*)<\/lastmod>/)?.[1],
+  }));
+  for (const { loc, lastmod } of urls) {
+    const declared = contentDateFor(loc);
+    if (!declared) fail(loc, 'sitemap URL has no declared content date');
+    // sitemap@9 normalises dates to ISO timestamps; compare the date part.
+    else if (lastmod?.slice(0, 10) !== declared) {
+      fail(loc, `sitemap lastmod ${lastmod} is not the declared date ${declared}`);
+    }
+  }
+  const inSitemap = new Set(urls.map((u) => u.loc));
+  const expected = new Set(indexable.map((p) => SITE + p.path));
+  for (const u of inSitemap) if (!expected.has(u)) fail(u, 'in the sitemap but not indexable');
+  for (const u of expected) if (!inSitemap.has(u)) fail(u, 'indexable but not in the sitemap');
 }
 
 // ------------------------------------------------------------------ report

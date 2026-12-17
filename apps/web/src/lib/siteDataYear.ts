@@ -1,10 +1,14 @@
 /**
  * The pinned "today" year for build-time decodes (card examples) and tests,
- * so their output doesn't change with the calendar. Bump each January,
+ * so their output doesn't change with the calendar. The value lives in
+ * pageDates.mjs with the other declared dates, so the Astro config and the
+ * dist audit (plain Node) can read it too; bump it there each January,
  * together with PARITY_TODAY_YEAR when the scraper-parity fixture is
  * re-recorded.
  */
-export const SITE_DATA_YEAR = 2026;
+import { SITE_DATA_YEAR } from './pageDates.mjs';
+
+export { SITE_DATA_YEAR };
 
 /**
  * The "today" year for the interactive decoder: never earlier than

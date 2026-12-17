@@ -1,3 +1,5 @@
+import { LAST_REVIEWED } from './pageDates.mjs';
+
 /**
  * Where a rule's support comes from. `field` is field evidence: serials read
  * on photographed instruments rather than a published table. A rule whose
@@ -66,6 +68,12 @@ export interface BrandGuide {
    * with no ellipsis. audit-dist.mjs enforces the length and uniqueness.
    */
   metaDescription: string;
+  /**
+   * Date (YYYY-MM-DD) the guide's content was last reviewed, read from
+   * LAST_REVIEWED in pageDates.mjs. It is the sitemap lastmod of the brand
+   * page and its format pages.
+   */
+  lastReviewed: string;
   intro: string;
   eraPara?: string;
   /**
@@ -89,6 +97,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
   gibson: {
     id: 'gibson',
     slug: 'gibson',
+    lastReviewed: LAST_REVIEWED.gibson,
     metaDescription:
       'Decode Gibson serial numbers from 1902 to today: 8-digit YDDDYRRR, 9-digit YDDDYBRRR, YYNNNNNNN, A-series labels and FON stamps. Get the build year and day.',
     intro:
@@ -364,6 +373,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
   'gibson custom shop': {
     id: 'gibson custom shop',
     slug: 'gibson-custom-shop',
+    lastReviewed: LAST_REVIEWED['gibson-custom-shop'],
     metaDescription:
       'Decode Gibson Custom Shop serials: CS-prefix, Historic Reissue, Murphy Lab and artist runs. See how each format encodes the year, with sources.',
     intro:
@@ -588,6 +598,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
   fender: {
     id: 'fender',
     slug: 'fender',
+    lastReviewed: LAST_REVIEWED.fender,
     metaDescription:
       'Decode Fender serial numbers: US, MX and JD prefixes, S/E/N/Z decade prefixes, Custom Shop and pre-1976 neck plates. Find the year and the country made.',
     intro:
@@ -912,6 +923,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
   prs: {
     id: 'prs',
     slug: 'prs',
+    lastReviewed: LAST_REVIEWED.prs,
     metaDescription:
       'Decode PRS serial numbers: Core and CE year digits, S2, SE Korea, Indonesia and China prefixes, basses and acoustics. Find when your PRS was built.',
     intro:
@@ -1150,6 +1162,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
   heritage: {
     id: 'heritage',
     slug: 'heritage',
+    lastReviewed: LAST_REVIEWED.heritage,
     metaDescription:
       'Decode Heritage Guitars serials from Kalamazoo: single-letter (B = 1985) and double-letter years, HC Custom Shop and the 2020+ numeric format.',
     intro:
@@ -1247,6 +1260,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
   sire: {
     id: 'sire',
     slug: 'sire',
+    lastReviewed: LAST_REVIEWED.sire,
     metaDescription:
       'Decode Sire serial numbers: Gen 1 8-digit and Gen 2 2N-prefixed formats, including the 2025+ letter-month variant. Read the year from the digits.',
     intro:
@@ -1300,6 +1314,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
   ibanez: {
     id: 'ibanez',
     slug: 'ibanez',
+    lastReviewed: LAST_REVIEWED.ibanez,
     metaDescription:
       'Decode Ibanez serial numbers: Fujigen F-prefix Japan, letter-month 1975–1988, and the Korean and Indonesian factory prefixes (C, W, S, I, K, CP, SI).',
     intro:
@@ -1439,6 +1454,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
 BRAND_GUIDES.gretsch = {
   id: 'gretsch',
   slug: 'gretsch',
+  lastReviewed: LAST_REVIEWED.gretsch,
   metaDescription:
     'Decode Gretsch serial numbers: modern factory + YY + MM codes (2003+), the 1966–1972 date-coded era and earlier sequential numbers.',
   intro:
@@ -1550,6 +1566,7 @@ BRAND_GUIDES.gretsch = {
 BRAND_GUIDES.rickenbacker = {
   id: 'rickenbacker',
   slug: 'rickenbacker',
+  lastReviewed: LAST_REVIEWED.rickenbacker,
   metaDescription:
     'Decode Rickenbacker serial numbers from 1954 on: model-coded, JK/JL, year letter + month letter, and month letter + year digit schemes.',
   intro:
@@ -1641,6 +1658,7 @@ BRAND_GUIDES.rickenbacker = {
 BRAND_GUIDES.jackson = {
   id: 'jackson',
   slug: 'jackson',
+  lastReviewed: LAST_REVIEWED.jackson,
   metaDescription:
     'Decode Jackson serial numbers: modern import factory + YY codes, USA J and RR prefixes, and the Made-in-Japan and Made-in-India formats.',
   intro:
@@ -1736,6 +1754,7 @@ BRAND_GUIDES.jackson = {
 BRAND_GUIDES.charvel = {
   id: 'charvel',
   slug: 'charvel',
+  lastReviewed: LAST_REVIEWED.charvel,
   metaDescription:
     'Decode Charvel serial numbers: modern Japan JC + YY, San Dimas USA 1981–1986 dated by range table, and USA Pro-Mod. Find your build year.',
   intro:
@@ -1800,6 +1819,7 @@ BRAND_GUIDES.charvel = {
 BRAND_GUIDES.epiphone = {
   id: 'epiphone',
   slug: 'epiphone',
+  lastReviewed: LAST_REVIEWED.epiphone,
   metaDescription:
     'Decode Epiphone serial numbers: the 1993–2008 factory-letter FYYMMRRRR format and the all-numeric YYMM format since 2008. Find year and factory.',
   intro:
@@ -1863,6 +1883,7 @@ BRAND_GUIDES.epiphone = {
 BRAND_GUIDES.squier = {
   id: 'squier',
   slug: 'squier',
+  lastReviewed: LAST_REVIEWED.squier,
   metaDescription:
     'Decode Squier serial numbers: ICS, ISS, CGS, CN, CY and Korean factory prefixes, plus Fender-shared MN, MZ, E and N formats. Find year and factory.',
   intro:
@@ -2006,6 +2027,7 @@ BRAND_GUIDES.squier = {
 BRAND_GUIDES['g&l'] = {
   id: 'g&l',
   slug: 'gandl',
+  lastReviewed: LAST_REVIEWED.gandl,
   metaDescription:
     'Decode G&L serial numbers: CLF dated and cumulative, G/B-prefix 1980–1997, the CL transition and Tribute imports from Korea, Indonesia and China.',
   intro:
@@ -2124,6 +2146,7 @@ BRAND_GUIDES['g&l'] = {
 BRAND_GUIDES.schecter = {
   id: 'schecter',
   slug: 'schecter',
+  lastReviewed: LAST_REVIEWED.schecter,
   metaDescription:
     'Decode Schecter serial numbers: factory prefix letters (W, IW, IC, C, S) with a 2-digit year and sequence, plus no-prefix numerics. Find the year.',
   intro:
@@ -2172,6 +2195,7 @@ BRAND_GUIDES.schecter = {
 BRAND_GUIDES.martin = {
   id: 'martin',
   slug: 'martin',
+  lastReviewed: LAST_REVIEWED.martin,
   metaDescription:
     "Date a Martin guitar from its serial number: sequential since 1898 and checked against Martin's official year-end chart. Find where it's stamped.",
   intro:
@@ -2228,6 +2252,7 @@ BRAND_GUIDES.martin = {
 BRAND_GUIDES.esp = {
   id: 'esp',
   slug: 'esp',
+  lastReviewed: LAST_REVIEWED.esp,
   metaDescription:
     'Decode ESP and LTD serial numbers: factory letter prefixes for Korea, Indonesia and China (2000+), and the pre-2000 Japan DDMMYNNN date code.',
   intro:
@@ -2298,6 +2323,7 @@ BRAND_GUIDES.esp = {
 BRAND_GUIDES['music man'] = {
   id: 'music man',
   slug: 'music-man',
+  lastReviewed: LAST_REVIEWED['music-man'],
   metaDescription:
     "Identify Ernie Ball Music Man serial formats (B-prefix, F-prefix, 5-digit) and see why the year comes from EB's official serial database.",
   intro:
@@ -2375,6 +2401,7 @@ BRAND_GUIDES['music man'] = {
 BRAND_GUIDES.yamaha = {
   id: 'yamaha',
   slug: 'yamaha',
+  lastReviewed: LAST_REVIEWED.yamaha,
   metaDescription:
     'Decode Yamaha serial numbers since 2001: the three-letter year and month code used in Japan and Indonesia. Paste your serial to read the year.',
   intro:

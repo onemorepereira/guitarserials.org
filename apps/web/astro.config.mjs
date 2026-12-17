@@ -1,14 +1,7 @@
 import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
 import { defineConfig, fontProviders } from 'astro/config';
-
-/**
- * Build-time timestamp used as `lastmod` for every sitemap entry. This is
- * the coarsest-possible hint — per-URL granularity would require tracking
- * last-modified per brand-guide entry or per page file, which isn't worth
- * the build-time complexity for a site that redeploys on every push.
- */
-const lastmod = new Date().toISOString();
+import { contentDateFor } from './src/lib/pageDates.mjs';
 
 export default defineConfig({
   site: 'https://guitarserials.org',
@@ -51,25 +44,20 @@ export default defineConfig({
     sitemap({
       filter: (page) => !page.endsWith('/find-serial/'),
       /*
-       * Per-URL priority + changefreq hints. Google treats these as
-       * suggestions (not rules) but they're cheap signals.
-       *
-       *   1.0  — home (main entry point)
-       *   0.8  — brand pages (the actual content)
-       *   0.5  — methodology + about (supplementary)
+       * lastmod is the page's declared content date (src/lib/pageDates.mjs):
+       * PAGE_DATES for static pages, LAST_REVIEWED[slug] for a brand page and
+       * its format pages. A URL with no declared date fails the build rather
+       * than getting the build time. No priority or changefreq: Google
+       * ignores both.
        */
       serialize(item) {
-        item.lastmod = lastmod;
-        if (item.url === 'https://guitarserials.org/') {
-          item.priority = 1.0;
-          item.changefreq = 'weekly';
-        } else if (item.url.includes('/brands/')) {
-          item.priority = 0.8;
-          item.changefreq = 'monthly';
-        } else {
-          item.priority = 0.5;
-          item.changefreq = 'yearly';
+        const date = contentDateFor(item.url);
+        if (!date) {
+          throw new Error(
+            `No declared content date for ${item.url}; add it to src/lib/pageDates.mjs`,
+          );
         }
+        item.lastmod = date;
         return item;
       },
     }),
