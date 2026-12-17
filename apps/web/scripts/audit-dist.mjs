@@ -17,6 +17,7 @@ import { contentDateFor } from '../src/lib/pageDates.mjs';
 const webRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = join(webRoot, 'dist');
 
+const SITE = 'https://guitarserials.org';
 const failures = [];
 const fail = (where, msg) => failures.push(`${where}: ${msg}`);
 
@@ -55,6 +56,7 @@ function tags(html, tag) {
 
 const metaName = (html, name) =>
   tags(html, 'meta').find((m) => m.name?.toLowerCase() === name)?.content;
+const metaProp = (html, prop) => tags(html, 'meta').find((m) => m.property === prop)?.content;
 const chars = (s) => [...s].length;
 
 function parsePage(file) {
@@ -251,9 +253,49 @@ if (org?.logo !== 'https://guitarserials.org/icon-512.png') {
   fail('/', `Organization logo is ${org?.logo}, expected the 512 PNG`);
 }
 
+// --------------------------------------------------------- social images
+
+const OG_MAX_BYTES = 300 * 1024;
+function checkOgImage(name) {
+  const buf = asset(name);
+  if (!buf) return;
+  const dim = pngSize(buf);
+  if (!dim || dim.width !== 1200 || dim.height !== 630) {
+    fail(
+      `/${name}`,
+      `expected a 1200x630 PNG, got ${dim ? `${dim.width}x${dim.height}` : 'not a PNG'}`,
+    );
+  }
+  if (buf.length > OG_MAX_BYTES) fail(`/${name}`, `${buf.length} bytes, over 300 KB`);
+}
+checkOgImage('og-default.png');
+
+// Brand labels (seoLabel ?? label) by slug, read from brands.ts by regex.
+const brandsSrc = readFileSync(join(webRoot, 'src', 'lib', 'brands.ts'), 'utf8');
+const brandLabels = new Map();
+for (const block of brandsSrc
+  .slice(brandsSrc.indexOf('export const BRANDS'))
+  .split(/\n\s*\{/)
+  .slice(1)) {
+  const str = (key) => block.match(new RegExp(`\\b${key}: '([^']*)'`))?.[1];
+  if (str('slug')) brandLabels.set(str('slug'), str('seoLabel') ?? str('label'));
+}
+if (brandLabels.size === 0) fail('brands.ts', 'no brands found');
+for (const slug of brandLabels.keys()) checkOgImage(`og/${slug}.png`);
+
+for (const p of allPages.filter((p) => !p.redirectStub)) {
+  const slug = p.path.match(/^\/brands\/([^/]+)\//)?.[1];
+  if (!slug) continue;
+  const image = metaProp(p.html, 'og:image');
+  const alt = metaProp(p.html, 'og:image:alt') ?? '';
+  if (image !== `${SITE}/og/${slug}.png`) fail(p.path, `og:image is ${image}`);
+  const label = brandLabels.get(slug);
+  if (!label || !alt.startsWith(label))
+    fail(p.path, `og:image:alt "${alt}" does not start with "${label}"`);
+}
+
 // ----------------------------------------------------------------- sitemap
 
-const SITE = 'https://guitarserials.org';
 const sitemapFile = join(dist, 'sitemap-0.xml');
 if (!existsSync(sitemapFile)) fail('sitemap-0.xml', 'missing');
 else {

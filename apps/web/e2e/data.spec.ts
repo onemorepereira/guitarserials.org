@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { BRAND_GUIDES } from '../src/lib/brandGuides';
 import { BRANDS } from '../src/lib/brands';
@@ -34,6 +35,13 @@ test.describe('Site data', () => {
         const other = BRANDS.find((x) => x.id === r);
         expect(other?.related, `${r} should list ${b.id}`).toContain(b.id);
       }
+    }
+  });
+
+  test('every brand has its OG image', () => {
+    for (const b of BRANDS) {
+      const png = new URL(`../public/og/${b.slug}.png`, import.meta.url);
+      expect(existsSync(png), b.slug).toBe(true);
     }
   });
 

@@ -115,6 +115,24 @@ test.describe('SEO / social metadata', () => {
     ]);
   });
 
+  test('brand and format pages use the brand OG image with brand alt text', async ({ page }) => {
+    const cases = [
+      ['/brands/music-man/', 'music-man', 'Music Man'],
+      ['/brands/gibson/formats/yddd-ybrrr/', 'gibson', 'Gibson'],
+    ];
+    for (const [path, slug, label] of cases) {
+      await page.goto(path);
+      await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+        'content',
+        `https://guitarserials.org/og/${slug}.png`,
+      );
+      await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute(
+        'content',
+        `${label} serial number decoder — guitarserials.org`,
+      );
+    }
+  });
+
   test('methodology + about pages carry BreadcrumbList JSON-LD', async ({ page }) => {
     for (const path of ['/methodology/', '/about/']) {
       await page.goto(path);

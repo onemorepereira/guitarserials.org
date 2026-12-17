@@ -115,7 +115,12 @@ const breadcrumbJsonLd = {
 };
 ---
 
-<Base title={title} description={description}>
+<Base
+  title={title}
+  description={description}
+  ogImage={`/og/${brandMeta.slug}.png`}
+  ogImageAlt={`${brandMeta.seoLabel ?? brandMeta.label} serial number decoder — guitarserials.org`}
+>
   <script
     slot="head"
     is:inline
