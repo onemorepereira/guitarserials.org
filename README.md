@@ -34,6 +34,20 @@ pnpm lint
 pnpm --filter @guitarserials/web dev
 ```
 
+## Maintaining the site
+
+Generated assets are committed, so CI and deploys need no browser. Rerun the generators when their inputs change (both use the Playwright Chromium that `pnpm install` already fetched):
+
+```sh
+node scripts/generate-icons.mjs                # favicon.ico, touch and manifest icons, from favicon.svg
+node scripts/generate-og.mjs                   # og-default.png + one OG card per brand; fails over 300 KB
+pnpm --filter @guitarserials/web build
+pnpm --filter @guitarserials/web audit:seo     # titles, descriptions, sitemap dates, icons, OG images, format URLs
+pnpm --filter ./infra/aws test                 # CloudFront function and CSP unit tests
+```
+
+Format pages (`/brands/<slug>/formats/<format>/`) are frozen in `apps/web/src/lib/formatUrls.ts`: when a format newly qualifies (40+ words of rule and gotchas), add its URL there, and never remove one without a redirect. Sitemap dates come from `apps/web/src/lib/pageDates.mjs`.
+
 ## Using the library
 
 ```ts
