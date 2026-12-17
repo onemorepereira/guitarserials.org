@@ -106,3 +106,28 @@ test.describe('Home page decoder', () => {
     await expect(page.getByTestId('result-match')).toBeVisible();
   });
 });
+
+test.describe('Decoder "today" year', () => {
+  // 201570123 is a 9-digit Gibson serial for day 015 of 2027. A year after
+  // todayYear is rejected, so it decodes only once the visitor's clock has
+  // reached 2027, whatever the pinned SITE_DATA_YEAR is.
+  async function decode(page: import('@playwright/test').Page) {
+    await page.goto('/');
+    await waitForHydration(page);
+    await page.getByTestId('serial-input').fill('201570123');
+    await page.getByTestId('brand-select').selectOption('gibson');
+    await page.getByTestId('decode-submit').click();
+  }
+
+  test('follows the visitor clock past the pinned site data year', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2027-01-20T12:00:00'));
+    await decode(page);
+    await expect(page.getByTestId('result-year')).toHaveText('2027');
+  });
+
+  test('a 2027 serial does not decode while the visitor clock is in 2026', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-06-01T12:00:00'));
+    await decode(page);
+    await expect(page.getByTestId('result-none')).toBeVisible();
+  });
+});

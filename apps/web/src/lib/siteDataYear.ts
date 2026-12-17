@@ -1,7 +1,16 @@
 /**
- * The "today" year every site-side decode uses (the interactive decoder and
- * build-time card decodes), so a card example and the same serial pasted into
- * the decoder always agree. Bump each January, together with
- * PARITY_TODAY_YEAR when the scraper-parity fixture is re-recorded.
+ * The pinned "today" year for build-time decodes (card examples) and tests,
+ * so their output doesn't change with the calendar. Bump each January,
+ * together with PARITY_TODAY_YEAR when the scraper-parity fixture is
+ * re-recorded.
  */
 export const SITE_DATA_YEAR = 2026;
+
+/**
+ * The "today" year for the interactive decoder: never earlier than
+ * SITE_DATA_YEAR, and the visitor's current year once the calendar passes it,
+ * so serials made after New Year keep decoding before the yearly bump.
+ */
+export function decoderTodayYear(now: Date = new Date()): number {
+  return Math.max(SITE_DATA_YEAR, now.getFullYear());
+}

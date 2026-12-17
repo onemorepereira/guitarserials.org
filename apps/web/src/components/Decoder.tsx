@@ -2,7 +2,7 @@ import { matchSerial, type SerialMatch } from '@guitarserials/core';
 import { useEffect, useMemo, useState } from 'react';
 import { BRANDS } from '../lib/brands';
 import { describeFormat } from '../lib/formatDescriptions';
-import { SITE_DATA_YEAR } from '../lib/siteDataYear';
+import { decoderTodayYear } from '../lib/siteDataYear';
 import { ErrorBoundary } from './ErrorBoundary';
 
 type DecodeResult =
@@ -134,7 +134,7 @@ function compute(form: FormState): DecodeResult {
 
   const year = form.listingYear ? Number(form.listingYear) : undefined;
   const opts = {
-    todayYear: SITE_DATA_YEAR,
+    todayYear: decoderTodayYear(),
     ...(year && Number.isFinite(year) ? { listingYear: year } : {}),
     ...(form.modelHint.trim() ? { modelHint: form.modelHint.trim() } : {}),
   };

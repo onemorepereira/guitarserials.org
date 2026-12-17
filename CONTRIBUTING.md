@@ -59,7 +59,7 @@ Add the card's ID to `FIELD_FORMATS` in `apps/web/e2e/guides.spec.ts`, which che
 
 ## Yearly maintenance
 
-Each January, bump `SITE_DATA_YEAR` in `apps/web/src/lib/siteDataYear.ts` (the "today" year the site's decoder and card examples use) and the default `PARITY_TODAY_YEAR` in `scripts/parity/record_plugin.py`. Then re-record the scraper parity fixture with `scripts/parity/record.sh /path/to/reverb-scrapper`, which writes `packages/core/tests/fixtures/scraper-parity.json`, and run `pnpm --filter @guitarserials/core test`.
+Each January, bump `SITE_DATA_YEAR` in `apps/web/src/lib/siteDataYear.ts` (the pinned "today" year for card examples and tests; the interactive decoder uses the later of it and the visitor's current year, so it keeps decoding new serials if the bump is late) and the default `PARITY_TODAY_YEAR` in `scripts/parity/record_plugin.py`. Then re-record the scraper parity fixture with `scripts/parity/record.sh /path/to/reverb-scrapper`, which writes `packages/core/tests/fixtures/scraper-parity.json`, and run `pnpm --filter @guitarserials/core test`.
 
 ## Local development
 
