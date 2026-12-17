@@ -1,0 +1,152 @@
+#!/usr/bin/env node
+/**
+ * Post-build SEO audit of apps/web/dist. Node only, no dependencies.
+ *
+ *   pnpm --filter @guitarserials/web audit:seo   (after astro build)
+ *
+ * Exits non-zero, listing every failure, when a built page breaks the rules
+ * in doc/seo-refresh/design.md ("Audit"). Redirect stubs (pages with a
+ * zero-second meta refresh, i.e. the find-serial pages) only get the
+ * every-page checks.
+ */
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const webRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const dist = join(webRoot, 'dist');
+
+const failures = [];
+const fail = (where, msg) => failures.push(`${where}: ${msg}`);
+
+if (!existsSync(dist)) {
+  console.error(`audit-dist: ${dist} not found; run astro build first.`);
+  process.exit(1);
+}
+
+// ---------------------------------------------------------------- parsing
+
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\xa0' };
+function decode(s) {
+  return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
+    if (e[0] === '#') {
+      const hex = e[1] === 'x' || e[1] === 'X';
+      return String.fromCodePoint(hex ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10));
+    }
+    return ENTITIES[e.toLowerCase()] ?? m;
+  });
+}
+
+/** Attributes of every tag named `tag` in `html`, as plain objects. */
+function tags(html, tag) {
+  const out = [];
+  const re = new RegExp(`<${tag}\\b([^>]*)>`, 'gi');
+  for (const m of html.matchAll(re)) {
+    const attrs = {};
+    const attrRe = /([a-zA-Z_:][-a-zA-Z0-9_:.]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
+    for (const a of m[1].matchAll(attrRe)) {
+      attrs[a[1].toLowerCase()] = decode(a[2] ?? a[3] ?? a[4] ?? '');
+    }
+    out.push(attrs);
+  }
+  return out;
+}
+
+const metaName = (html, name) =>
+  tags(html, 'meta').find((m) => m.name?.toLowerCase() === name)?.content;
+const chars = (s) => [...s].length;
+
+function parsePage(file) {
+  const html = readFileSync(file, 'utf8');
+  const titleMatch = html.match(/<title>([\s\S]*?)<\/title>/i);
+  const rel = relative(dist, file).split(sep).join('/');
+  const path = rel === '404.html' ? '/404.html' : `/${rel.replace(/index\.html$/, '')}`;
+  return {
+    file,
+    path,
+    html,
+    title: titleMatch ? decode(titleMatch[1]).trim() : undefined,
+    description: metaName(html, 'description'),
+    noindex: /noindex/i.test(metaName(html, 'robots') ?? ''),
+    redirectStub: tags(html, 'meta').some(
+      (m) => m['http-equiv']?.toLowerCase() === 'refresh' && /^\s*0\s*;/.test(m.content ?? ''),
+    ),
+    canonicals: tags(html, 'link')
+      .filter((l) => l.rel?.toLowerCase() === 'canonical')
+      .map((l) => l.href),
+    jsonLd: [
+      ...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi),
+    ].map((m) => m[1]),
+  };
+}
+
+function walk(dir) {
+  const out = [];
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) out.push(...walk(p));
+    else if (name === 'index.html') out.push(p);
+  }
+  return out;
+}
+
+const pages = walk(dist).map(parsePage);
+const notFoundFile = join(dist, '404.html');
+const notFound = existsSync(notFoundFile) ? parsePage(notFoundFile) : undefined;
+if (!notFound) fail('/404.html', 'missing');
+const allPages = notFound ? [...pages, notFound] : pages;
+const indexable = pages.filter((p) => !p.noindex && !p.redirectStub);
+
+// ------------------------------------------------------- every-page checks
+
+for (const p of allPages) {
+  if (/fonts\.googleapis\.com|fonts\.gstatic\.com/.test(p.html)) {
+    fail(p.path, 'references a Google Fonts host');
+  }
+}
+
+// -------------------------------------------------- title and description
+
+function checkUnique(field) {
+  const seen = new Map();
+  for (const p of indexable) {
+    const v = p[field];
+    if (v === undefined) continue;
+    if (seen.has(v)) fail(p.path, `${field} duplicates ${seen.get(v)}: "${v}"`);
+    else seen.set(v, p.path);
+  }
+}
+
+for (const p of indexable) {
+  if (!p.title) fail(p.path, 'no <title>');
+  else if (chars(p.title) < 30 || chars(p.title) > 60) {
+    fail(p.path, `title is ${chars(p.title)} chars (30–60): "${p.title}"`);
+  }
+  if (!p.description) fail(p.path, 'no meta description');
+  else {
+    const n = chars(p.description);
+    if (n < 70 || n > 160) fail(p.path, `description is ${n} chars (70–160): "${p.description}"`);
+    if (p.description.includes('…')) fail(p.path, 'description contains "…"');
+  }
+}
+checkUnique('title');
+checkUnique('description');
+
+const home = pages.find((p) => p.path === '/');
+if (!home) fail('/', 'home page missing');
+if (notFound) {
+  const n = chars(notFound.description ?? '');
+  if (n < 70 || n > 160) fail('/404.html', `description is ${n} chars (70–160)`);
+  if (home && notFound.description === home.description) {
+    fail('/404.html', 'description is the same as the home description');
+  }
+}
+
+// ------------------------------------------------------------------ report
+
+if (failures.length > 0) {
+  console.error(`audit-dist: ${failures.length} failure(s)`);
+  for (const f of failures) console.error(`  - ${f}`);
+  process.exit(1);
+}
+console.log(`audit-dist: OK (${allPages.length} pages, ${indexable.length} indexable)`);

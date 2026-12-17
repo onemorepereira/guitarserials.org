@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { BRAND_COUNT } from '../src/lib/stats';
 
 test.describe('SEO / social metadata', () => {
   test('home page has canonical + OG + JSON-LD', async ({ page }) => {
@@ -27,6 +28,16 @@ test.describe('SEO / social metadata', () => {
     const org = parsed.find((p) => p['@type'] === 'Organization');
     expect(org.logo).toBeTruthy();
     expect(org.sameAs.some((s: string) => s.includes('github.com'))).toBe(true);
+  });
+
+  test('home and 404 carry their own descriptions, with computed counts', async ({ page }) => {
+    await page.goto('/');
+    const home = await page.locator('meta[name="description"]').getAttribute('content');
+    expect(home).toContain(`for ${BRAND_COUNT} brands`);
+    await page.goto('/404/');
+    const notFound = await page.locator('meta[name="description"]').getAttribute('content');
+    expect(notFound).toBeTruthy();
+    expect(notFound).not.toBe(home);
   });
 
   test('brand page has BreadcrumbList JSON-LD', async ({ page }) => {

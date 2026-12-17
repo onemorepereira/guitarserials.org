@@ -61,6 +61,11 @@ export interface SerialLocation {
 export interface BrandGuide {
   id: string;
   slug: string;
+  /**
+   * Hand-written meta description for the brand page, 70–160 characters
+   * with no ellipsis. audit-dist.mjs enforces the length and uniqueness.
+   */
+  metaDescription: string;
   intro: string;
   eraPara?: string;
   /**
@@ -84,6 +89,8 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
   gibson: {
     id: 'gibson',
     slug: 'gibson',
+    metaDescription:
+      'Decode Gibson serial numbers from 1902 to today: 8-digit YDDDYRRR, 9-digit YDDDYBRRR, YYNNNNNNN, A-series labels and FON stamps. Get the build year and day.',
     intro:
       'Gibson has used at least a dozen distinct serialization schemes since 1902 — paper labels, interior-stamped factory order numbers with year letters, A-prefix hollowbody labels, 4-6 digit die-stamps, 8-digit YDDDYRRR, the 1994-only 94 + 6 digits, 9-digit YDDDYBRRR, and a simplified 9-digit YYNNNNNNN format. No single rule decodes them all. The decoder matches the format first, then decodes the year when the serial actually encodes one.',
     eraPara:
@@ -357,6 +364,8 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
   'gibson custom shop': {
     id: 'gibson custom shop',
     slug: 'gibson-custom-shop',
+    metaDescription:
+      'Decode Gibson Custom Shop serials: CS-prefix, Historic Reissue, Murphy Lab and artist runs. See how each format encodes the year, with sources.',
     intro:
       'Gibson Custom Shop (CS) has its own serial formats that diverge from Gibson USA. The CS label launched in 1993 and has produced a steady stream of Historic Reissue Les Pauls, Murphy Lab aged models, artist signature runs, and short-run collectibles. Each of these uses a distinct serial scheme. Some Custom Shop guitars carry a USA-style 8- or 9-digit serial; on this brand those decode with the Gibson USA rules (the reverb-scrapper audit found 66 such rows, 08a8d621).',
     sources: [
@@ -579,6 +588,8 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
   fender: {
     id: 'fender',
     slug: 'fender',
+    metaDescription:
+      'Decode Fender serial numbers: US, MX and JD prefixes, S/E/N/Z decade prefixes, Custom Shop and pre-1976 neck plates. Find the year and the country made.',
     intro:
       'Fender has used more serial formats than any other major guitar brand — across four eras of USA production and contract manufacturing in Mexico, Japan, Korea, China, and Indonesia. The quick shorthand: pre-1976 USA was on a neckplate (4-6 digit numeric or L-prefix for 1963-1965). Post-1976 USA uses a decade-prefix letter (S=1970s, E=1980s, N=1990s, Z=2000s, DZ=2000s Deluxe, US+YY=2000+). Mexico introduced MN (1990s), MZ (2000s), MX (2009+), and VS (Vintera). Japan started with JV/SQ export reissues in 1982-1984, then letter-coded MIJ through 1997, then Crafted-in-Japan, then JD (2011+). Custom Shop has its own zoo of definitive prefixes: V (AVRI), CS, CZ, R (Time Machine), XN (American Custom), HR (Masterbuilt).',
     eraPara:
@@ -901,6 +912,8 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
   prs: {
     id: 'prs',
     slug: 'prs',
+    metaDescription:
+      'Decode PRS serial numbers: Core and CE year digits, S2, SE Korea, Indonesia and China prefixes, basses and acoustics. Find when your PRS was built.',
     intro:
       "Paul Reed Smith's serial numbering splits by production origin. Core and S2 are made in Stevensville, Maryland; CE is the older Stevensville economy line; SE is imported (historically Korea, now Indonesia and China). Most modern PRS formats encode the year somewhere in the digits. PRS's published tables end in 2024; later S2 and Core years come from serials read on dated instruments and are shown at medium confidence.",
     sources: [
@@ -1137,6 +1150,8 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
   heritage: {
     id: 'heritage',
     slug: 'heritage',
+    metaDescription:
+      'Decode Heritage Guitars serials from Kalamazoo: single-letter (B = 1985) and double-letter years, HC Custom Shop and the 2020+ numeric format.',
     intro:
       'Heritage Guitars has been building in the former Gibson Kalamazoo factory since 1985. Their standard serial scheme uses a leading letter (B = 1985) that increments through the alphabet to Z (2009), with a 2010 switch to a double-letter format. A number of bare 6-digit Kalamazoo-stamped instruments exist and are not documented in any official decoder — we recognize the format but leave the year unknown.',
     sources: [
@@ -1232,6 +1247,8 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
   sire: {
     id: 'sire',
     slug: 'sire',
+    metaDescription:
+      'Decode Sire serial numbers: Gen 1 8-digit and Gen 2 2N-prefixed formats, including the 2025+ letter-month variant. Read the year from the digits.',
     intro:
       "Sire's modern serials come in two generations: an 8-digit plain numeric (Gen 1) and a 2N-prefixed 10-digit format (Gen 2). Both encode the year in the first two significant digits.",
     sourceNote:
@@ -1283,6 +1300,8 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
   ibanez: {
     id: 'ibanez',
     slug: 'ibanez',
+    metaDescription:
+      'Decode Ibanez serial numbers: Fujigen F-prefix Japan, letter-month 1975–1988, and the Korean and Indonesian factory prefixes (C, W, S, I, K, CP, SI).',
     intro:
       'Ibanez has been made at several factories since the 1970s: Fujigen (Japan, F-prefix), plus Korean (C-prefix) and Indonesian (I-prefix) production. The Japanese F-prefix format changed in 1997 — from 1987 to 1996 a single digit encoded the year, after 1997 two digits do. Pre-F Japanese instruments (1975–1988) used a letter-month prefix that clashed with the later F-prefix and is matched first.',
     sourceNote:
@@ -1420,6 +1439,8 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
 BRAND_GUIDES.gretsch = {
   id: 'gretsch',
   slug: 'gretsch',
+  metaDescription:
+    'Decode Gretsch serial numbers: modern factory + YY + MM codes (2003+), the 1966–1972 date-coded era and earlier sequential numbers.',
   intro:
     'Gretsch serial numbering split into three distinct eras. Pre-1966 numbers were largely sequential. From 1966 to the end of Baldwin-era production (1972-ish) Gretsch used a date-coded format that packs the month, year, and production rank into a short numeric. Modern production (2003+) uses a clean two-letter factory code followed by YY + MM + a 4-digit sequence.',
   sources: [
@@ -1529,6 +1550,8 @@ BRAND_GUIDES.gretsch = {
 BRAND_GUIDES.rickenbacker = {
   id: 'rickenbacker',
   slug: 'rickenbacker',
+  metaDescription:
+    'Decode Rickenbacker serial numbers from 1954 on: model-coded, JK/JL, year letter + month letter, and month letter + year digit schemes.',
   intro:
     'Rickenbacker has used five well-defined serial schemes since the mid-1950s. Pre-1961 (1954–1959): model letter (B = bass, C = combo, M = mandolin, G = guitar) + year digit + production number. JK/JL: November and December 1960 respectively — a two-letter pilot of the permanent system. 1961–1986: year letter (A = 1961 through Z = 1986) + month letter (A–L) + production rank. 1987–1996: month letter (A–L) + year digit (0 = 1987 through 9 = 1996) + rank. 1996+: month letter from M–Y (O skipped) + year digit. The 1996+ year digit cycles every decade, so 2006+ decoding needs a listing year for decade snap.',
   sources: [
@@ -1618,6 +1641,8 @@ BRAND_GUIDES.rickenbacker = {
 BRAND_GUIDES.jackson = {
   id: 'jackson',
   slug: 'jackson',
+  metaDescription:
+    'Decode Jackson serial numbers: modern import factory + YY codes, USA J and RR prefixes, and the Made-in-Japan and Made-in-India formats.',
   intro:
     "Jackson's serial history splits across three main production groups. USA San Dimas and Ontario models from the 1980s onward use simple sequential prefixes (J, RR, U). Made-In-Japan Professional series 1990–1995 embed the year in the first digit. Modern import production (2013+) uses a 10-character format with a 3-letter factory code followed by YY + 5 digits.",
   sources: [
@@ -1711,6 +1736,8 @@ BRAND_GUIDES.jackson = {
 BRAND_GUIDES.charvel = {
   id: 'charvel',
   slug: 'charvel',
+  metaDescription:
+    'Decode Charvel serial numbers: modern Japan JC + YY, San Dimas USA 1981–1986 dated by range table, and USA Pro-Mod. Find your build year.',
   intro:
     "Charvel (Jackson's sister brand) has three main serial eras. The pre-1986 San Dimas USA era used plain sequential 4-digit numbers, dated via a cumulative range table. Modern Japan Charvel production uses a JC prefix followed by YY and a sequential number. The current USA Pro-Mod line (2004+) uses a 6-digit neckplate serial that does not encode the year.",
   sources: [
@@ -1773,6 +1800,8 @@ BRAND_GUIDES.charvel = {
 BRAND_GUIDES.epiphone = {
   id: 'epiphone',
   slug: 'epiphone',
+  metaDescription:
+    'Decode Epiphone serial numbers: the 1993–2008 factory-letter FYYMMRRRR format and the all-numeric YYMM format since 2008. Find year and factory.',
   intro:
     "Epiphone's serial history is dominated by the FYYMMRRRR factory-prefix format, used from 1993 through 2008 across a sprawl of Asian contract manufacturers. Around 2008 production moved to an all-numeric YY+MM+6-digit sequence. Pre-1993 Epiphones used a variety of regional formats that we don't yet cover.",
   sources: [
@@ -1834,6 +1863,8 @@ BRAND_GUIDES.epiphone = {
 BRAND_GUIDES.squier = {
   id: 'squier',
   slug: 'squier',
+  metaDescription:
+    'Decode Squier serial numbers: ICS, ISS, CGS, CN, CY and Korean factory prefixes, plus Fender-shared MN, MZ, E and N formats. Find year and factory.',
   intro:
     "Squier serials span Indonesian, Chinese, Korean, Japanese, and Mexican production. The factory prefix is the key indicator. Several formats share Fender's original decade-prefix (MN, MZ, E, N) conventions — a Squier-brand serial starting with MN still decodes the year via the single digit after the prefix.",
   sources: [
@@ -1975,6 +2006,8 @@ BRAND_GUIDES.squier = {
 BRAND_GUIDES['g&l'] = {
   id: 'g&l',
   slug: 'gandl',
+  metaDescription:
+    'Decode G&L serial numbers: CLF dated and cumulative, G/B-prefix 1980–1997, the CL transition and Tribute imports from Korea, Indonesia and China.',
   intro:
     "G&L was Leo Fender's company after CBS (and later BBE). Serial numbering split into five eras: G/B-prefix 1980-1997 (guitars/basses, no year encoded), CL transitional 1997-1998, CLF-with-date 1998-2011 (year+month encoded), CLF-cumulative 2011+ (no year in serial), and Placentia China with a full 4-digit year prefix.",
   sources: [
@@ -2091,6 +2124,8 @@ BRAND_GUIDES['g&l'] = {
 BRAND_GUIDES.schecter = {
   id: 'schecter',
   slug: 'schecter',
+  metaDescription:
+    'Decode Schecter serial numbers: factory prefix letters (W, IW, IC, C, S) with a 2-digit year and sequence, plus no-prefix numerics. Find the year.',
   intro:
     'Schecter serials combine a factory prefix letter (indicating where the guitar was built) with a 2-digit year and a production sequence. The vast majority of Schecter production runs through World Musical Instruments (W prefix) in Incheon, South Korea; smaller lots come from Cort factories in Indonesia (IC/IW) and the Schecter USA Custom Shop in Sun Valley.',
   sources: [
@@ -2137,6 +2172,8 @@ BRAND_GUIDES.schecter = {
 BRAND_GUIDES.martin = {
   id: 'martin',
   slug: 'martin',
+  metaDescription:
+    "Date a Martin guitar from its serial number: sequential since 1898 and checked against Martin's official year-end chart. Find where it's stamped.",
   intro:
     "C.F. Martin & Co. has kept impeccable serial records since 1898, making any Martin guitar straightforward to date via its year-end chart. The serial is impressed on the neck block inside the body (look through the soundhole toward the neck). The system starts at 8,348 in 1898 — Martin's estimate of its cumulative pre-numbering production.",
   sources: [
@@ -2191,6 +2228,8 @@ BRAND_GUIDES.martin = {
 BRAND_GUIDES.esp = {
   id: 'esp',
   slug: 'esp',
+  metaDescription:
+    'Decode ESP and LTD serial numbers: factory letter prefixes for Korea, Indonesia and China (2000+), and the pre-2000 Japan DDMMYNNN date code.',
   intro:
     "ESP is a complex brand to date because the company's own records pre-2000 are incomplete — ESP Japan lost many records in a late-1990s factory fire. What remains well-documented is the post-2000 import format where a letter prefix identifies the factory (Korea, China, Vietnam, or Indonesia). Year encoding within the digits varies by factory and isn't uniformly published, so the decoder recognizes the format but leaves year null.",
   sources: [
@@ -2259,6 +2298,8 @@ BRAND_GUIDES.esp = {
 BRAND_GUIDES['music man'] = {
   id: 'music man',
   slug: 'music-man',
+  metaDescription:
+    "Identify Ernie Ball Music Man serial formats (B-prefix, F-prefix, 5-digit) and see why the year comes from EB's official serial database.",
   intro:
     "Ernie Ball Music Man uses a relatively simple sequential numbering system, but the serial itself doesn't cleanly encode the year. Dating EB Music Man instruments is best done via EB's official Serial Number Database — the decoder here recognizes the format and then points users to the canonical lookup.",
   sources: [
@@ -2334,6 +2375,8 @@ BRAND_GUIDES['music man'] = {
 BRAND_GUIDES.yamaha = {
   id: 'yamaha',
   slug: 'yamaha',
+  metaDescription:
+    'Decode Yamaha serial numbers since 2001: the three-letter year and month code used in Japan and Indonesia. Paste your serial to read the year.',
   intro:
     'Yamaha builds guitars in Japan, Taiwan, Indonesia and China. Since 2001 most Yamaha serials start with three letters: two for the last two digits of the year (Q = 0, H = 1, I = 2, … P = 9) and one for the month (H–P = January–September, X = October, Y = November, Z = December). The decoder covers these 2001+ formats; older numeric date codes and Custom Shop letter codes are not decoded yet.',
   sources: [

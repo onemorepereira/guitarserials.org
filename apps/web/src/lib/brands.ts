@@ -5,6 +5,11 @@ export interface BrandMeta {
   slug: string;
   /** Human display label. */
   label: string;
+  /**
+   * Shorter label for titles, h1s and image alt text when `label` is too
+   * long for a 60-character title (e.g. "Music Man").
+   */
+  seoLabel?: string;
   /** One-line blurb shown on the home page brand card. */
   blurb: string;
 }
@@ -107,6 +112,7 @@ export const BRANDS: BrandMeta[] = [
     id: 'music man',
     slug: 'music-man',
     label: 'Ernie Ball Music Man',
+    seoLabel: 'Music Man',
     blurb: 'B-prefix, 5-digit 8xxx/9xxx; database lookup for dating',
   },
   {

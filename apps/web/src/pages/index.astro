@@ -2,7 +2,7 @@
 import Decoder from '../components/Decoder';
 import Base from '../layouts/Base.astro';
 import { BRANDS } from '../lib/brands';
-import { BRAND_COUNT, FORMAT_COUNT } from '../lib/stats';
+import { BRAND_COUNT, FORMAT_COUNT, HOME_DESCRIPTION } from '../lib/stats';
 
 const brandCount = BRAND_COUNT;
 const brandCountWord = [
@@ -63,7 +63,7 @@ const organizationJsonLd = {
 };
 ---
 
-<Base>
+<Base description={HOME_DESCRIPTION}>
   <script
     slot="head"
     is:inline
