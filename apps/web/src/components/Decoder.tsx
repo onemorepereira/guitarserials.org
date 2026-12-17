@@ -2,6 +2,7 @@ import { matchSerial, type SerialMatch } from '@guitarserials/core';
 import { useEffect, useMemo, useState } from 'react';
 import { BRANDS } from '../lib/brands';
 import { describeFormat } from '../lib/formatDescriptions';
+import { SITE_DATA_YEAR } from '../lib/siteDataYear';
 import { ErrorBoundary } from './ErrorBoundary';
 
 type DecodeResult =
@@ -120,11 +121,20 @@ function readFormFromUrl(): FormState {
   };
 }
 
+/** Format-ID prefixes for brands that share a parent brand's decoder. */
+const OWN_FORMAT_PREFIX: Record<string, string> = { 'gibson custom shop': 'gibson_cs' };
+
+function ownsFormat(brandId: string, format: string): boolean {
+  const prefix = OWN_FORMAT_PREFIX[brandId];
+  return prefix === undefined || format === prefix || format.startsWith(`${prefix}_`);
+}
+
 function compute(form: FormState): DecodeResult {
   if (!form.serial.trim()) return { kind: 'empty' };
 
   const year = form.listingYear ? Number(form.listingYear) : undefined;
   const opts = {
+    todayYear: SITE_DATA_YEAR,
     ...(year && Number.isFinite(year) ? { listingYear: year } : {}),
     ...(form.modelHint.trim() ? { modelHint: form.modelHint.trim() } : {}),
   };
@@ -136,15 +146,23 @@ function compute(form: FormState): DecodeResult {
       if (r) matches.push({ brandLabel: b.label, brandId: b.id, match: r });
     }
     // Dedup: when one brand id is a strict prefix of another (e.g. "gibson"
-    // vs "gibson custom shop") and they produce the same match, keep only
-    // the more specific one.
+    // vs "gibson custom shop") and both produce the same match, keep the
+    // more specific brand only if the format is its own (gibson_cs*);
+    // otherwise keep the general one, so a plain Gibson USA serial that the
+    // Custom Shop route also decodes still reads "Gibson".
     const deduped = matches.filter((m) => {
       for (const other of matches) {
         if (other === m) continue;
         if (other.match.brandFormat !== m.match.brandFormat) continue;
         if (other.match.decodedYear !== m.match.decodedYear) continue;
         if (other.match.serial !== m.match.serial) continue;
-        if (other.brandId.startsWith(`${m.brandId} `)) return false;
+        const format = m.match.brandFormat;
+        if (other.brandId.startsWith(`${m.brandId} `) && ownsFormat(other.brandId, format)) {
+          return false;
+        }
+        if (m.brandId.startsWith(`${other.brandId} `) && !ownsFormat(m.brandId, format)) {
+          return false;
+        }
       }
       return true;
     });
