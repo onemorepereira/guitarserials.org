@@ -98,3 +98,20 @@ describe('gibson_cs_es_reissue: A2–A5 labels without a 1995+ listing', () => {
     expect(r?.decodedYear).toBe(1956);
   });
 });
+
+describe('Gretsch serials on a listing dated after 1966', () => {
+  it('a 3-digit serial on a 1967–1980 listing returns null', () => {
+    expect(decode('123', 'gretsch', { listingYear: 1970 })).toBeNull();
+    expect(decode('123', 'gretsch')?.brandFormat).toBe('gretsch_pre1966_sequential');
+  });
+
+  it('a 4–5 digit serial on a 1967–1980 listing falls to gretsch_pre1981', () => {
+    expect(decode('1234', 'gretsch', { listingYear: 1970 })?.brandFormat).toBe('gretsch_pre1981');
+    expect(decode('45000', 'gretsch', { listingYear: 1975 })?.brandFormat).toBe('gretsch_pre1981');
+  });
+
+  it('a 1981 or later listing returns null', () => {
+    expect(decode('1234', 'gretsch', { listingYear: 1990 })).toBeNull();
+    expect(decode('45000', 'gretsch', { listingYear: 1985 })).toBeNull();
+  });
+});

@@ -1493,7 +1493,7 @@ BRAND_GUIDES.gretsch = {
       gotchas: [
         'Pre-1939 Gretsch instruments often have no serial number at all — dating those requires feature-based analysis (pickups, hardware, binding).',
         "Five-digit serials from this era overlap with the 1966-1972 date-coded format on the first character; the matcher tries the date-coded interpretation first and falls back to pre-1966 sequential when the year/month digits aren't valid.",
-        'Not claimed on a listing dated after 1966, where a pre-1966 reading would contradict the listing: 1967–1980 falls to the pre-1981 format, later listings to no match.',
+        "Not claimed on a listing dated after 1966, where a pre-1966 reading would contradict the listing. On a 1967–1980 listing a 4- or 5-digit serial falls to the pre-1981 format (when the 1966–1972 date code doesn't fit) and a 3-digit serial returns no match; on a 1981 or later listing none of them match.",
       ],
     },
     {
@@ -1504,7 +1504,7 @@ BRAND_GUIDES.gretsch = {
       exampleYear: 1976,
       rule: 'A plain 4–6 digit number on a guitar whose listing year is before 1981 (the pre-Baldwin and Baldwin eras), when neither the 1966–1972 date code nor the pre-1966 sequence fits. The decoder names the era and leaves the year unknown.',
       gotchas: [
-        'Needs a listing year before 1981. The 1966–1972 and pre-1966 rules keep precedence, so in practice this catches 6-digit serials they reject.',
+        'Needs a listing year before 1981. The 1966–1972 and pre-1966 rules keep precedence; the pre-1966 rule is skipped on a listing after 1966, so on a 1967–1980 listing this also catches 4- and 5-digit serials the date code rejects. 3-digit serials are never read this way.',
       ],
     },
   ],

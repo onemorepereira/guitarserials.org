@@ -156,7 +156,8 @@ export function matchGretsch(text: string, listingYear: number | null): SerialMa
   // year null. Placed AFTER the date-coded rule so 5-digit MYRRR strings
   // from 1966-1972 still decode correctly.
   // Skipped when the listing year is after 1966: a pre-1966 reading would
-  // contradict it (1967-1980 falls through to gretsch_pre1981 below).
+  // contradict it (on 1967-1980 a 4-5 digit serial falls through to
+  // gretsch_pre1981 below; a 3-digit one gets no match).
   if (listingYear === null || listingYear <= 1966) {
     const m = text.match(/^(\d{3,5})$/);
     if (m) {
