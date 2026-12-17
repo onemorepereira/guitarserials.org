@@ -16,8 +16,10 @@ import type { SerialMatch } from '../src/types.js';
  * fixtures/scraper-parity-exclusions.json with a reason. Excluded vectors
  * must still differ — an exclusion that starts matching is stale and fails.
  *
- * Tier is compared too, except where core deliberately caps a field-evidence
- * rule at 'medium' (best.confidenceCap === 'medium').
+ * Tier is compared too. Where core deliberately caps a field-evidence decode
+ * at 'medium' and the scraper says 'high', the vector carries an explicit
+ * field_evidence_cap exclusion (field evidence is decided per range, so no
+ * blanket allowance).
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -47,7 +49,7 @@ type Reason =
   | 'public_richer'
   | 'sourced_deviation'
   | 'field_evidence_cap';
-interface Exclusion extends Omit<VectorIn, 'todayYear'> {
+interface Exclusion extends VectorIn {
   reason: Reason;
   note: string;
 }
@@ -59,8 +61,8 @@ const exclusions: Exclusion[] = JSON.parse(
   readFileSync(resolve(here, 'fixtures/scraper-parity-exclusions.json'), 'utf8'),
 );
 
-const keyOf = (v: Omit<VectorIn, 'todayYear'>) =>
-  JSON.stringify([v.text, v.brand, v.listingYear, v.modelHint]);
+const keyOf = (v: VectorIn) =>
+  JSON.stringify([v.text, v.brand, v.listingYear, v.modelHint, v.todayYear]);
 const excluded = new Map(exclusions.map((e) => [keyOf(e), e]));
 
 /**
@@ -93,8 +95,7 @@ function difference(expected: VectorOut | null, actual: SerialMatch | null): str
     if (got[k] !== expected[k]) return `${k}: scraper ${expected[k]}, core ${got[k]}`;
   }
   if (actual.confidenceTier !== expected.tier) {
-    const capped = actual.best.confidenceCap === 'medium' && expected.tier === 'high';
-    if (!capped) return `tier: scraper ${expected.tier}, core ${actual.confidenceTier}`;
+    return `tier: scraper ${expected.tier}, core ${actual.confidenceTier}`;
   }
   return null;
 }
