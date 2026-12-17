@@ -70,7 +70,7 @@ These steps assume you already registered `guitarserials.org` and created a Rout
 
 The CSP lives here (`lib/csp.mjs`) and is deployed by hand; the web deploys itself on merge. Each half alone breaks fonts, so the switch to self-hosted fonts ships in three steps:
 
-1. **CDK, transitional.** From the commit "feat(infra): www-to-apex 301, query-preserving redirects, transitional CSP, …" (tagged `infra-csp-transitional`, so it stays reachable after a squash merge), before the web PR merges:
+1. **CDK, transitional.** From the commit "fix(infra): absolute apex redirects and escaped query values; ships with the transitional CSP", which sits on top of the transitional-CSP commit and is tagged `infra-csp-transitional` so it stays reachable after a squash merge. Deploy it before the web PR merges:
    ```sh
    cd infra/aws
    AWS_REGION=us-east-1 HOSTED_ZONE_ID=Z01234567ABCDEFGHIJKL pnpm exec cdk deploy
