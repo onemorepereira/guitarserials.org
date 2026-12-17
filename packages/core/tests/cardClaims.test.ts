@@ -76,3 +76,25 @@ describe('gibson_cs_historic: when the rule claims', () => {
     expect(r?.decodedYear).toBeNull();
   });
 });
+
+describe('gibson_cs_es_reissue: A2–A5 labels without a 1995+ listing', () => {
+  it('on a 1995+ listing both brands read a reissue', () => {
+    expect(decode('A23456', 'gibson custom shop', { listingYear: 2010 })?.brandFormat).toBe(
+      'gibson_cs_es_reissue',
+    );
+    expect(decode('A23456', 'gibson', { listingYear: 2010 })?.brandFormat).toBe(
+      'gibson_cs_es_reissue',
+    );
+  });
+
+  it('the Custom Shop brand returns null', () => {
+    expect(decode('A23456', 'gibson custom shop')).toBeNull();
+    expect(decode('A23456', 'gibson custom shop', { listingYear: 1990 })).toBeNull();
+  });
+
+  it('plain Gibson decodes them with the A-series table', () => {
+    const r = decode('A23456', 'gibson');
+    expect(r?.brandFormat).toBe('gibson_a_series');
+    expect(r?.decodedYear).toBe(1956);
+  });
+});

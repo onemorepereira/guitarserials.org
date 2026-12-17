@@ -524,7 +524,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
         example: 'A80001',
         rule: "A followed by a model digit, then 4–5 digits. A8 / A9 identify the reissue model year ('58, '59). On Historic ES reissues from 1995 on, A2–A5 + 4 digits name the model (2 = ES-295, 3 = '63 ES-335, 4 = ES-330, 5 = ES-345). The following digits are year + rank, but the label does not reliably encode the production year.",
         gotchas: [
-          'A2–A5 numbers are also vintage A-series labels, so they read as a reissue only on a listing dated 1995 or later; otherwise the A-series table decodes them.',
+          'A2–A5 numbers are also vintage A-series labels, so they read as a reissue only on a listing dated 1995 or later. Otherwise the Gibson Custom Shop brand returns no match (A23456), and only the plain Gibson brand decodes them with the A-series table (A23456 = 1956).',
         ],
         sources: [
           {
