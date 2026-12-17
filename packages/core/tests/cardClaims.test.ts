@@ -56,3 +56,23 @@ describe('prs_core_6digit year range', () => {
     expect(r?.decodedYear).toBe(2025);
   });
 });
+
+describe('gibson_cs_historic: when the rule claims', () => {
+  it('on the Custom Shop brand it claims with no listing year or model hint', () => {
+    const r = decode('991234', 'gibson custom shop');
+    expect(r?.brandFormat).toBe('gibson_cs_historic');
+    expect(r?.decodedYear).toBeNull();
+    expect(r?.confidenceTier).toBe('high');
+  });
+
+  it('a listing year decodes the year', () => {
+    expect(decode('991234', 'gibson custom shop', { listingYear: 2019 })?.decodedYear).toBe(2019);
+  });
+
+  it('on plain Gibson it needs a Historic Reissue model hint, not a listing year', () => {
+    expect(decode('991234', 'gibson')?.brandFormat).not.toBe('gibson_cs_historic');
+    const r = decode('991234', 'gibson', { modelHint: 'Les Paul Standard R9' });
+    expect(r?.brandFormat).toBe('gibson_cs_historic');
+    expect(r?.decodedYear).toBeNull();
+  });
+});
