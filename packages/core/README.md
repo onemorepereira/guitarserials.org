@@ -109,7 +109,7 @@ matchSerial('521770239', 'gibson', { todayYear: 2026 });
 
 **Now `review`:**
 
-- PRS 6-digit Core serials starting 1–4 with no listing year, when the Core-sequence reading also has a year (for example `316000`): `high` → `review`. The published 1990s/2000s reading stays the best candidate and the 2020s reading is listed second in `candidates`. Serials whose sequence reading has no year (such as `482300`) keep the published reading at `high`.
+- PRS 6-digit Core serials starting 1–4 with no listing year, when the Core-sequence reading also has a year (for example `316000`): `high` → `review`. The published 1990s/2000s reading stays the best candidate and the Core-sequence reading is listed second in `candidates`: a 2006–2019 year for a leading 1 or 2 (`112000`), a 2020–2026 year for a leading 3 or 4 (`316000`). Serials whose sequence reading has no year (such as `482300`) keep the published reading at `high`.
 - Gibson Custom Shop CS + 3–4 digits with no listing year, or on a listing after 2001: `CS943` goes from `gibson_cs` with no year to 2019 at `review`. This applies on the plain `gibson` brand too (`CS2024`, `CS943`). A listing year of 2001 or earlier resolves it.
 
 **Now `medium`:** every field-evidence decode listed above, including the PRS 2023 gap ranges that 0.3.0 did not decode at all.

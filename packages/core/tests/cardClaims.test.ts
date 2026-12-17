@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import { matchSerial } from '../src/index.js';
+
+/**
+ * Behaviour that brand-guide cards (apps/web/src/lib/brandGuides.ts) and the
+ * methodology page state in prose. Each block pins one claim, so a decoder
+ * change that falsifies the wording fails here.
+ */
+const T = 2026;
+const decode = (
+  text: string,
+  brand: string,
+  opts: { listingYear?: number; modelHint?: string } = {},
+) => matchSerial(text, brand, { todayYear: T, ...opts });
+
+describe('PRS 6-digit serials starting 1–4: the second (sequence) reading', () => {
+  it('112000 with no listing year: published 1991 at review, sequence 2006 second', () => {
+    const r = decode('112000', 'prs');
+    expect(r?.brandFormat).toBe('prs_core_pre2008');
+    expect(r?.decodedYear).toBe(1991);
+    expect(r?.confidenceTier).toBe('review');
+    expect(r?.candidates[1]?.brandFormat).toBe('prs_core_6digit');
+    expect(r?.candidates[1]?.decodedYear).toBe(2006);
+  });
+
+  it('is 2006–2019 for a leading 1 or 2 and 2020–2026 for a leading 3 or 4', () => {
+    const span: Record<string, [number, number]> = {};
+    for (let n = 100000; n < 500000; n++) {
+      const r = decode(String(n), 'prs');
+      const second = r?.candidates.length === 2 ? r.candidates[1]?.decodedYear : null;
+      if (second === null || second === undefined) continue;
+      const d = String(n)[0] as string;
+      const [lo, hi] = span[d] ?? [second, second];
+      span[d] = [Math.min(lo, second), Math.max(hi, second)];
+    }
+    expect(Math.min(span['1']![0], span['2']![0])).toBe(2006);
+    expect(Math.max(span['1']![1], span['2']![1])).toBe(2019);
+    expect(Math.min(span['3']![0], span['4']![0])).toBe(2020);
+    expect(Math.max(span['3']![1], span['4']![1])).toBe(2026);
+  });
+});

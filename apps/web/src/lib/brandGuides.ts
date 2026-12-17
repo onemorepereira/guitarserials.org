@@ -928,7 +928,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
         gotchas: [
           "If the sequential doesn't fall in a documented set-neck range, the matcher returns year null; listing-year context drives the confidence tier via the three-tier rule.",
           'The same single-digit prefixes can mean different model lines ("7" = CE 1988–1997; "8" = Swamp Ash; "5" = EG; "4"/"9" = bass). The decoder tries set-neck Core first and falls back to the model-specific range tables only when a model hint indicates a CE / Swamp Ash / EG / bass instrument.',
-          'A 6-digit serial starting 1–4 can also be a 2020s Core sequence with its year prefix missing (see the 6-digit Core format). With a listing year, the closer reading wins. Without one, the published 1990s/2000s reading is shown first at review, with the 2020s reading listed as a second candidate; entering the listing year resolves it.',
+          'A 6-digit serial starting 1–4 can also be a Core sequence with its year prefix missing (see the 6-digit Core format): a 2006–2019 sequence when it starts with 1 or 2, a 2020–2026 one when it starts with 3 or 4. With a listing year, the closer reading wins. Without one, the published 1990s/2000s reading is shown first at review, with the sequence reading listed as a second candidate; entering the listing year resolves it.',
         ],
       },
       {
