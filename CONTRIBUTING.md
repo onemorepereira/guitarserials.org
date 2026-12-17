@@ -21,18 +21,45 @@ Thanks for wanting to help. This project lives or dies on the accuracy of its br
 
 Every new-brand PR must include all three of the following. PRs missing any of these will be asked to complete them before review:
 
-1. **At least two authoritative sources cited per format claim.** Authoritative means the brand itself, a published reference book, a reputable museum/registry, or multiple corroborating expert accounts. Forum posts alone don't cut it. Link the sources in the matcher file as comments and in the MDX guide page as footnotes.
-2. **Test cases for every format claim.** For each format/era, add at least one positive test case with a known correct decode, and negative test cases for edge conditions (short serials, wrong prefix, ambiguous year). The same confidence-tier framework from the Python source applies: `review`, `low`, `medium`, `high`, `hybrid`, `verified`.
-3. **A guide page in `apps/web/src/content/brands/<brand>.mdx`** describing the formats, example serials, year ranges, and gotchas. Keep it factual and short.
+1. **At least two independent published sources per format claim, or field evidence.** Published means the brand itself, a published reference book, a reputable museum/registry, or multiple corroborating expert accounts. Forum posts alone don't cut it. A rule with fewer than two published sources may instead rest on **field evidence** (observed instruments, capped at medium confidence); see [Sourcing standard](#sourcing-standard). Link the sources in the matcher file as comments and in the brand guide.
+2. **Test cases for every format claim.** For each format/era, add at least one positive test case with a known correct decode, and negative test cases for edge conditions (short serials, wrong prefix, ambiguous year). The same confidence-tier framework from the Python source applies: `review`, `low`, `medium`, `high`, `hybrid`, `verified`. Tests that depend on "today" pass `todayYear` explicitly.
+3. **A brand guide entry in `apps/web/src/lib/brandGuides.ts`** describing the formats, example serials, year ranges, gotchas and sources, plus "where to find your serial" locations. Each card's example must decode to the card's own format ID (`packages/core/tests/cardExamples.test.ts` checks this). Keep it factual and short.
 
 Files you'll touch:
 
 ```
 packages/core/src/patterns/<brand>.ts       — the matcher
+packages/core/src/matcher.ts                — register the brand in SUPPORTED_BRANDS
 packages/core/tests/<brand>.test.ts          — the tests
-apps/web/src/content/brands/<brand>.mdx      — the guide page
-apps/web/src/pages/brands/<brand>/find-serial.astro — "where to find your serial" page
+apps/web/src/lib/brands.ts                  — brand id, slug and label (generates /brands/<slug>/)
+apps/web/src/lib/brandGuides.ts             — the guide: format cards, sources, find-serial locations
+apps/web/src/lib/formatDescriptions.ts      — one sentence per format ID
 ```
+
+`formatIdParity.test.ts` fails until every format ID the matcher emits has a card and a description, and `docCounts.test.ts` fails until the brand and format counts in the READMEs, the package description and `scripts/og-card.html` match the code.
+
+## Sourcing standard
+
+Every format rule rests on one of:
+
+- **Two independent published sources** (manufacturer documentation, a reference book, a reputable registry, or corroborating expert accounts). The rule decodes normally.
+- **Field evidence**: serials read on photographed or otherwise observed instruments, where independent readings agree. Use it only when fewer than two published sources exist. The decode is capped at `medium` confidence: return it through `fieldEvidenceMatch` (`packages/core/src/buildMatch.ts`), and don't add a `high` override, which would hide the cap. When a published source and field evidence disagree, the published source wins.
+
+A field-evidence rule's card in `brandGuides.ts` carries a `field` source. It has no URL; its note gives the date the evidence was gathered and the instrument count, or "count not recorded":
+
+```ts
+{
+  label: 'Field evidence — PRS S2 headstock stamps',
+  kind: 'field',
+  note: '2026-11-22, rescanned 2026-12-05: 825 agreed "YY S2DDDDDD" S2 headstock stamps read on Reverb listing photos (reverb-scrapper docs/research/prs-s2-serial-years.md).',
+}
+```
+
+Add the card's ID to `FIELD_FORMATS` in `apps/web/e2e/guides.spec.ts`, which checks that the list matches the cards with a `field` source.
+
+## Yearly maintenance
+
+Each January, bump `SITE_DATA_YEAR` in `apps/web/src/lib/siteDataYear.ts` (the "today" year the site's decoder and card examples use) and the default `PARITY_TODAY_YEAR` in `scripts/parity/record_plugin.py`. Then re-record the scraper parity fixture with `scripts/parity/record.sh /path/to/reverb-scrapper`, which writes `packages/core/tests/fixtures/scraper-parity.json`, and run `pnpm --filter @guitarserials/core test`.
 
 ## Local development
 
