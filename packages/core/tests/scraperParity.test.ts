@@ -73,7 +73,9 @@ const FORMAT_ALIASES: Record<string, string> = { gretsch_pro_jt: 'gretsch_modern
  * PARITY_BRAND=prs (comma-separated) narrows the agreement check to those
  * brands, so a port can be worked one brand at a time. CI never sets it.
  */
-const brandFilter = process.env.PARITY_BRAND?.toLowerCase().split(',').map((b) => b.trim());
+const brandFilter = process.env.PARITY_BRAND?.toLowerCase()
+  .split(',')
+  .map((b) => b.trim());
 const inScope = (v: VectorIn) => !brandFilter || brandFilter.includes(v.brand.toLowerCase());
 
 function decode(v: VectorIn): SerialMatch | null {
@@ -87,7 +89,8 @@ function decode(v: VectorIn): SerialMatch | null {
 /** First difference in year / month / day / format (or null-ness); null when they agree. */
 function decodeDifference(expected: VectorOut | null, actual: SerialMatch | null): string | null {
   if (expected === null && actual === null) return null;
-  if (expected === null) return `scraper: no match; core: ${actual!.brandFormat}/${actual!.decodedYear}`;
+  if (expected === null)
+    return `scraper: no match; core: ${actual!.brandFormat}/${actual!.decodedYear}`;
   if (actual === null) return `scraper: ${expected.format}/${expected.year}; core: no match`;
   const got = {
     year: actual.decodedYear,
@@ -154,7 +157,9 @@ describe(`scraper parity (reverb-scrapper ${fixture.scraperSha}, recorded ${fixt
         !v.out ||
         tierRank(got.confidenceTier) >= tierRank(v.out.tier as ConfidenceTier)
       )
-        bad.push(`${keyOf(v.in)} → expected a capped core tier below ${v.out?.tier}, got ${got?.confidenceTier}`);
+        bad.push(
+          `${keyOf(v.in)} → expected a capped core tier below ${v.out?.tier}, got ${got?.confidenceTier}`,
+        );
     }
     expect(bad).toEqual([]);
   });
