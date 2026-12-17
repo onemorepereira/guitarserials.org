@@ -33,9 +33,12 @@ test.describe('Home page decoder', () => {
   test('renders multi-brand results for "unsure" when ambiguous', async ({ page }) => {
     await page.goto('/');
     await waitForHydration(page);
-    // 20123456: matches Gibson (gibson_yddd_yrrr) AND Sire (sire_gen1) under "Unsure"
+    // 20123456: matches Gibson (gibson_yddd_yrrr) AND Sire (sire_gen1) under "Unsure".
+    // It decodes to 2023, so Gibson needs a factory signal that kept 8-digit
+    // serials after 2005: J-45 is a Bozeman acoustic.
     await page.getByTestId('serial-input').fill('20123456');
     await page.getByTestId('brand-select').selectOption(''); // Unsure
+    await page.getByTestId('hint-input').fill('J-45');
     await page.getByTestId('decode-submit').click();
 
     await expect(page.getByTestId('result-multi')).toBeVisible();
@@ -59,6 +62,24 @@ test.describe('Home page decoder', () => {
     // Plain "Gibson" (without Custom Shop suffix) should be suppressed.
     const gibsonOnly = multi.locator('text=/^Gibson$/');
     await expect(gibsonOnly).toHaveCount(0);
+  });
+
+  test('a plain Gibson USA serial in "Unsure" mode reads Gibson, not Custom Shop', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await waitForHydration(page);
+    // 121450123 is a Gibson USA 9-digit serial. The Custom Shop route also
+    // decodes 8–9 digit numerics (CS guitars can carry USA serials), so both
+    // brands return the same match; the dedup must keep plain Gibson here.
+    await page.getByTestId('serial-input').fill('121450123');
+    await page.getByTestId('brand-select').selectOption('');
+    await page.getByTestId('decode-submit').click();
+
+    const result = page.locator('[data-testid="result-match"], [data-testid="result-multi"]');
+    await expect(result).toBeVisible();
+    await expect(result).toContainText('Gibson');
+    await expect(result).not.toContainText('Gibson Custom Shop');
   });
 
   test('shows no-match panel for unsupported serial', async ({ page }) => {

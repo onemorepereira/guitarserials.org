@@ -98,9 +98,11 @@ describe('Era-transition boundaries', () => {
     expect(y82!.decodedYear).toBe(1982);
 
     // 20012005: pos 1+5 = "2"+"2" = 22 → 2022 (via year < 40 → 2000+22).
-    // But 2022 is outside YDDDYRRR era; format still matches though.
-    const y22 = matchSerial('20012005', 'Gibson');
+    // Since 0.4.0 an 8-digit serial after 2005 needs a factory signal
+    // (Bozeman here); without one it is null.
+    const y22 = matchSerial('20012005', 'Gibson', { modelHint: 'J-45', todayYear: 2026 });
     expect(y22!.decodedYear).toBe(2022);
+    expect(matchSerial('20012005', 'Gibson', { todayYear: 2026 })).toBeNull();
   });
 
   it('Gibson simplified YYNNNNNNN: year range 14-19 only', () => {

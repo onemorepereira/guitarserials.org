@@ -54,7 +54,12 @@ type BrandMatcher = (
 
 const BRAND_MATCHERS: Record<string, BrandMatcher> = {
   gibson: (t, y, h, _c, ty) => matchGibson(t, y, h, ty),
-  'gibson custom shop': (t, y, h, _c, ty) => matchGibsonCustomShop(t, y, h, true, ty),
+  // The Custom Shop brand delegates 8-9 digit numerics to Gibson USA when no
+  // CS rule claims them: CS guitars often carry USA-style YDDDY(B)RRR serials
+  // (the scraper's _match_gibson_custom_shop fallthrough).
+  'gibson custom shop': (t, y, h, _c, ty) =>
+    matchGibsonCustomShop(t, y, h, true, ty) ??
+    (/^\d{8,9}$/.test(t) ? matchGibson(t, y, h, ty) : null),
   fender: (t, y, h, _c, _ty) => matchFender(t, y, h),
   prs: (t, y, h, _c, _ty) => matchPrs(t, y, h),
   heritage: (t, y, _h, _c, _ty) => matchHeritage(t, y),

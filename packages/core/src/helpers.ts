@@ -61,6 +61,59 @@ export function isGibsonHistoricReissue(modelHint: string | null | undefined): b
 }
 
 /**
+ * Decades a Custom Shop build-year digit can mean: 199Y-202Y within 1993 (CS
+ * launch) .. todayYear. Never after today: a hardcoded 2030 cap let listing
+ * year 2026 snap digit 7 to 2027. A null todayYear means the current year.
+ * Port of the scraper's `_cs_year_options`.
+ */
+export function csYearOptions(yearDigit: number, todayYear: number | null = null): number[] {
+  const today = todayYear ?? new Date().getFullYear();
+  return [1990 + yearDigit, 2000 + yearDigit, 2010 + yearDigit, 2020 + yearDigit].filter(
+    (o) => o >= 1993 && o <= today,
+  );
+}
+
+/**
+ * True for Gibson's orange-label carved/arched tops, whose YDDDYRRR serials
+ * start with a 2 instead of a 0 from 2000 (Gibson's guide; Blue Book). L-5S
+ * and L-4A are not. Port of the scraper's `_is_gibson_carved_top`.
+ */
+const GIBSON_CARVED_TOP_MODELS =
+  /\ble ?grande?\b|\bl-? ?[45]\b|\bsuper ?-?400\b|\bbyrdland\b|\bjohnny smith\b|\btal farlow\b|\bwes montgomery\b|\bcitation\b|\bes-? ?295\b/;
+
+export function isCarvedTop(modelHint: string | null | undefined): boolean {
+  return !!modelHint && GIBSON_CARVED_TOP_MODELS.test(modelHint.toLowerCase());
+}
+
+/**
+ * True for the models in Gibson's 1981-1983 Heritage series (batch letter +
+ * 3 digits): Flying V, Explorer, Moderne. Port of the scraper's
+ * `_is_gibson_heritage_model`.
+ */
+const GIBSON_HERITAGE_MODELS = /\bflying v\b|\bexplorer\b|\bmoderne\b/;
+
+export function isGibsonHeritageSeriesModel(modelHint: string | null | undefined): boolean {
+  return !!modelHint && GIBSON_HERITAGE_MODELS.test(modelHint.toLowerCase());
+}
+
+/**
+ * True when modelHint is a Custom Shop SG, Firebird or Les Paul Custom whose
+ * Y0NNNN serial puts the build year's last digit first, not the reissue model.
+ * '54 and '57 Les Paul Customs keep the reissue digit first, and an ES- model
+ * never qualifies. The serial shape ([1-6]0NNNN) is checked by the caller.
+ * Model part of the scraper's `_cs_year_first`.
+ */
+const CS_YEAR_FIRST_MODELS = /\bsg\b|\bfirebird\b|(?<!\bes-)\bles paul custom\b/;
+const LES_PAUL_CUSTOM_5X = /(?<!\d)(?:19)?5[47]\b|\br[47]\b/;
+
+export function isCsYearFirstModel(modelHint: string | null | undefined): boolean {
+  if (!modelHint) return false;
+  const m = modelHint.toLowerCase();
+  if (!CS_YEAR_FIRST_MODELS.test(m)) return false;
+  return /\bsg\b|\bfirebird\b/.test(m) || !LES_PAUL_CUSTOM_5X.test(m);
+}
+
+/**
  * Snap a single-digit Y (0-9) to the closest valid CS production year (1993+).
  * Returns null when listingYear is absent.
  */
@@ -69,7 +122,7 @@ export function csSnapYearSingle(
   listingYear: number | null,
   todayYear: number | null = null,
 ): number | null {
-  const options = [1990 + y, 2000 + y, 2010 + y, 2020 + y].filter((o) => o >= 1993 && o <= 2030);
+  const options = csYearOptions(y, todayYear);
   if (options.length === 0) return null;
   if (listingYear !== null) {
     return options.reduce((best, o) =>

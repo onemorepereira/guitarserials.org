@@ -15,7 +15,8 @@ describe('Sire serials', () => {
   });
 
   it('Gen 1 8-digit does not match Sire format for Gibson brand', () => {
-    const r = matchSerial('20123456', 'Gibson');
+    // 8-digit YDDDYRRR after 2005 needs a factory signal (here Bozeman, J-45).
+    const r = matchSerial('20123456', 'Gibson', { modelHint: 'J-45', todayYear: 2026 });
     expect(r).not.toBeNull();
     expect(r!.brandFormat).toBe('gibson_yddd_yrrr');
   });

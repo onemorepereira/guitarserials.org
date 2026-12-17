@@ -21,14 +21,12 @@ describe('Model hint', () => {
     expect(m!.decodedYear).toBe(2005);
   });
 
-  it('1994 Centennial "94" + 6-digit pattern is intentionally not claimed', () => {
-    // The removed gibson_1994_centennial rule was overly loose. The real
-    // Centennial was a ~14-unit run using a distinct YYYY-MM serial format.
-    // See doc/audits/2026-04-23-source-audit.md §2.
-    const m = matchSerial('94006542', 'Gibson', { listingYear: 1994 });
-    if (m !== null) {
-      expect(m.brandFormat).not.toBe('gibson_1994_centennial');
-    }
+  it('1994 "94" + 6-digit Nashville serial decodes as gibson_1994_centennial', () => {
+    // Restored in 0.4.0 (design ADR-4): in 1994 only, Nashville numbered
+    // every instrument 94xxxxxx (Blue Book; guitarhq, re-read 2026-12-16).
+    const m = matchSerial('94006542', 'Gibson', { listingYear: 1994, todayYear: 2026 });
+    expect(m?.brandFormat).toBe('gibson_1994_centennial');
+    expect(m?.decodedYear).toBe(1994);
   });
 
   it('LP Classic without model hint falls through', () => {
