@@ -141,7 +141,7 @@ export const FORMAT_DESCRIPTIONS: Record<string, string> = {
   ibanez_korea_world:
     'Ibanez Korea W-prefix (World Musical Instrument Co., 1999-2008). W + month (1-9, X=Oct, Y=Nov, Z=Dec) + year digit + 4-digit sequence.',
   gretsch_modern:
-    'Gretsch modern (2003+) — 2-letter factory code (JT/JD/JF/KP/KS/CY/CS) + YY + MM + 4-digit sequence. JT month 00 rests on field evidence (capped at medium).',
+    'Gretsch modern (2003+) — 2-letter factory code (JT/JD/JF/KP/KS/CY/CS) + YY + MM + 4-digit sequence; KY, IS, US, VS, CYG and CYK codes also match, with the year left unknown. JT month 00 rests on field evidence (capped at medium).',
   gretsch_date_coded_1966_1972:
     'Gretsch date-coded (1966-1972) — first digit(s) = month, next digit = year (6-9 → 1966-1969, 0-2 → 1970-1972), remaining digits = production rank.',
   gretsch_pre1966_sequential:
