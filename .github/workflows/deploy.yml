@@ -42,6 +42,19 @@ jobs:
       - name: Build web (+ workspace deps)
         run: pnpm --filter "@guitarserials/web..." build
 
+      - name: SEO audit of the built site
+        run: pnpm --filter @guitarserials/web audit:seo
+
+      # The CSP lives in the CDK stack, which is deployed by hand. The web
+      # serves self-hosted fonts, so refuse to ship it under a CSP that
+      # doesn't allow them. Deploy doesn't wait for CI, so it gates itself.
+      - name: CSP pre-flight (live CSP allows self-hosted fonts)
+        run: |
+          if ! curl -sI --retry 3 https://guitarserials.org/ | grep -i '^content-security-policy:.*font-src .self.'; then
+            echo "::error::deploy the CDK stack first (see launch.md)"
+            exit 1
+          fi
+
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
