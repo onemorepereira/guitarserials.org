@@ -3,7 +3,8 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { matchSerial } from '../src/index.js';
-import type { SerialMatch } from '../src/types.js';
+import { tierRank } from '../src/tierRank.js';
+import type { ConfidenceTier, SerialMatch } from '../src/types.js';
 
 /**
  * Parity with the reverb-scrapper decoder.
@@ -140,7 +141,7 @@ describe(`scraper parity (reverb-scrapper ${fixture.scraperSha}, recorded ${fixt
     expect(stale).toEqual([]);
   });
 
-  it('field_evidence_cap exclusions differ only in tier, and core says medium', () => {
+  it('field_evidence_cap exclusions match the decode, with a capped, lower core tier', () => {
     const bad: string[] = [];
     for (const v of fixture.vectors) {
       const ex = excluded.get(keyOf(v.in));
@@ -148,8 +149,12 @@ describe(`scraper parity (reverb-scrapper ${fixture.scraperSha}, recorded ${fixt
       const got = decode(v.in);
       const dd = decodeDifference(v.out, got);
       if (dd) bad.push(`${keyOf(v.in)} → ${dd}`);
-      else if (got?.confidenceTier !== 'medium' || !tierDifference(v.out, got))
-        bad.push(`${keyOf(v.in)} → expected a medium-vs-${v.out?.tier} tier difference, got ${got?.confidenceTier}`);
+      else if (
+        got?.best.confidenceCap !== 'medium' ||
+        !v.out ||
+        tierRank(got.confidenceTier) >= tierRank(v.out.tier as ConfidenceTier)
+      )
+        bad.push(`${keyOf(v.in)} → expected a capped core tier below ${v.out?.tier}, got ${got?.confidenceTier}`);
     }
     expect(bad).toEqual([]);
   });
