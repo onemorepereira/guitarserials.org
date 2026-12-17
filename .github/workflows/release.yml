@@ -4,12 +4,14 @@ name: Release @guitarserials/core
 # The tag name is the gate — there is no "is the version bumped?" heuristic,
 # so it's impossible to accidentally publish a stale dist.
 #
-# One-time setup:
-#   1. Generate an npm automation token (granular, "Publish" only) scoped to
-#      @guitarserials/*.
-#   2. Add it as the NPM_TOKEN repository secret.
-#   3. Bump packages/core/package.json version, commit, tag, push:
-#        git tag core-v0.1.0 && git push origin core-v0.1.0
+# Authentication is npm trusted publishing (OIDC): no npm token is stored.
+# npm trusts this workflow file (release.yml in onemorepereira/guitarserials.org),
+# configured on npmjs.com under @guitarserials/core → Settings → Trusted Publisher.
+# It needs npm CLI 11.5.1+ and Node 22.14+, and publishes provenance by default:
+# https://docs.npmjs.com/trusted-publishers
+#
+# To release: bump packages/core/package.json version, commit, tag, push:
+#   git tag core-vX.Y.Z && git push origin core-vX.Y.Z
 
 on:
   push:
@@ -24,6 +26,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write # OIDC token for npm trusted publishing
 
 jobs:
   publish:
@@ -37,7 +40,8 @@ jobs:
 
       - uses: actions/setup-node@v5
         with:
-          node-version: 22
+          # Node 24.24.0 bundles npm 11.21.3; trusted publishing needs npm 11.5.1+.
+          node-version: 24.24.0
           cache: pnpm
           registry-url: 'https://registry.npmjs.org'
 
@@ -56,8 +60,15 @@ jobs:
       - name: List tarball contents
         run: ls -la /tmp/pack && tar -tzf /tmp/pack/*.tgz | head -50
 
+      - name: Check npm supports trusted publishing
+        run: |
+          v="$(npm --version)"
+          echo "npm $v"
+          [ "$(printf '%s\n' 11.5.1 "$v" | sort -V | head -n1)" = 11.5.1 ] || { echo "npm $v is older than 11.5.1"; exit 1; }
+
+      # npm (not pnpm) publishes the tarball pnpm packed above, so the OIDC
+      # exchange is the one npm documents; pnpm pack already resolved any
+      # workspace: ranges.
       - name: Publish to npm
         if: github.event_name == 'push' || inputs.dry_run == false
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: pnpm --filter @guitarserials/core publish --no-git-checks --access public
+        run: npm publish /tmp/pack/*.tgz --access public
