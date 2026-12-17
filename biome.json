@@ -51,6 +51,16 @@
           }
         }
       }
+    },
+    {
+      "includes": ["infra/aws/lib/viewer-request.js"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnusedVariables": "off"
+          }
+        }
+      }
     }
   ]
 }

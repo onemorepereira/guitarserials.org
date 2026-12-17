@@ -84,4 +84,111 @@ test.describe('Brand pages', () => {
     await expect(page).toHaveURL(/\/brands\/gibson\/$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Gibson' })).toBeVisible();
   });
+
+  test('a format page renders its sections, breadcrumb and decode link', async ({ page }) => {
+    await page.goto('/brands/gibson/formats/yddd-ybrrr/');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Gibson 9-digit YDDDYBRRR serial numbers' }),
+    ).toBeVisible();
+    const crumbs = page.getByRole('navigation', { name: 'Breadcrumb' });
+    await expect(crumbs.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/');
+    await expect(crumbs.getByRole('link', { name: 'Gibson' })).toHaveAttribute(
+      'href',
+      '/brands/gibson/',
+    );
+    for (const h2 of [
+      'How to read it',
+      'Worked example',
+      'Watch out for',
+      'Where to find it',
+      'Sources',
+      'Other Gibson formats',
+    ]) {
+      await expect(page.getByRole('heading', { level: 2, name: h2 })).toBeVisible();
+    }
+    await expect(page.getByTestId('example-decode')).toContainText('Built 2012-03-02');
+    await expect(page.getByTestId('example-decode')).toContainText('gibson_yddd_ybrrr');
+    await expect(page.getByRole('link', { name: /Decode your own/ })).toHaveAttribute(
+      'href',
+      '/brands/gibson/?s=106220123&b=gibson#decode',
+    );
+    await expect(page.getByRole('link', { name: /All Gibson formats/ })).toHaveAttribute(
+      'href',
+      '/brands/gibson/',
+    );
+  });
+
+  test('a no-year format page says the serial has no year', async ({ page }) => {
+    await page.goto('/brands/gibson/formats/pre1977/');
+    await expect(page.getByTestId('no-year')).toContainText("This format doesn't encode the year");
+  });
+
+  test('the Gibson YDDDYBRRR card links to its format page', async ({ page }) => {
+    await page.goto('/brands/gibson/');
+    await expect(page.locator('#f-gibson-yddd-ybrrr h3 a')).toHaveAttribute(
+      'href',
+      '/brands/gibson/formats/yddd-ybrrr/',
+    );
+  });
+
+  test('a format page fits a 375px screen and renders in dark theme', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto('/brands/gibson/formats/yddd-ybrrr/');
+    await expect(page.locator('html')).toHaveClass(/dark/);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBe(0);
+  });
+
+  test('Year at a glance is an accessible table before the formats', async ({ page }) => {
+    await page.goto('/brands/gibson/');
+    const table = page.locator('#year-at-a-glance table');
+    await expect(table.locator('caption')).toContainText('Every Gibson serial format');
+    await expect(table.locator('th[scope="col"]')).toHaveText([
+      'Format',
+      'Years used',
+      'Year in serial?',
+    ]);
+    await expect(
+      table.getByRole('link', { name: '9-digit YDDDYBRRR (2005–2014, mid-2019+)' }),
+    ).toHaveAttribute('href', '/brands/gibson/formats/yddd-ybrrr/');
+    const row = table.locator('tr', { hasText: '9-digit YDDDYBRRR' });
+    await expect(row.locator('td').last()).toHaveText('Yes');
+    const noYear = table.locator('tr', { hasText: 'Pre-1977 sequential' });
+    await expect(noYear.locator('td').last()).toHaveText('No');
+    // Placed before "Supported formats".
+    const headings = await page.getByRole('heading', { level: 2 }).allTextContents();
+    const names = headings.map((h) => h.trim());
+    expect(names.indexOf('Year at a glance')).toBeLessThan(names.indexOf('Supported formats'));
+  });
+
+  test('Gibson links its related brands; Martin has none', async ({ page }) => {
+    await page.goto('/brands/gibson/');
+    const related = page.locator('#related-brands');
+    await expect(related.getByRole('link')).toHaveText([
+      'Gibson Custom Shop serial numbers',
+      'Epiphone serial numbers',
+      'Heritage serial numbers',
+    ]);
+    await page.goto('/brands/martin/');
+    await expect(page.locator('#related-brands')).toHaveCount(0);
+  });
+
+  test('a brand page fits a 375px screen and renders in dark theme', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto('/brands/gibson/');
+    await expect(page.locator('html')).toHaveClass(/dark/);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBe(0);
+    // Every "Year at a glance" column is on screen without sideways scrolling.
+    const lastHeader = page.locator('#year-at-a-glance th', { hasText: 'Year in serial?' });
+    const box = await lastHeader.boundingBox();
+    expect(box).not.toBeNull();
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(375);
+  });
 });

@@ -1,9 +1,12 @@
 ---
 import Decoder from '../../components/Decoder';
 import FormatCard from '../../components/FormatCard.astro';
+import SourceList from '../../components/SourceList.astro';
 import Base from '../../layouts/Base.astro';
 import { BRAND_GUIDES, type BrandFormat, type Source } from '../../lib/brandGuides';
 import { BRANDS } from '../../lib/brands';
+import { formatPagesFor, formatPath } from '../../lib/formatPages';
+import { yearAtAGlance } from '../../lib/yearAtAGlance';
 import { KIND_LABEL, KIND_STYLE } from '../../lib/sourceKinds';
 
 export function getStaticPaths() {
@@ -17,6 +20,14 @@ const guide = BRAND_GUIDES[brandMeta?.id ?? ''];
 if (!brandMeta || !guide) {
   return Astro.redirect('/404');
 }
+
+// Format pages that exist for this brand, by format id.
+const formatHrefs = new Map(formatPagesFor(guide).map((f) => [f.id, formatPath(guide, f)]));
+
+const glance = yearAtAGlance(guide, brandMeta.id);
+const relatedBrands = brandMeta.related
+  .map((id) => BRANDS.find((b) => b.id === id))
+  .filter((b): b is (typeof BRANDS)[number] => b !== undefined);
 
 function anchorFor(format: BrandFormat): string {
   return `f-${format.id.replace(/_/g, '-')}`;
@@ -86,35 +97,8 @@ const quickPickFormats = guide.formats.slice().sort((a, b) => {
   return 0;
 });
 
-const title = `${brandMeta.label} serial number decoder — guitarserials.org`;
-
-/*
- * Pull the brand-page meta description from the hand-authored `guide.intro`.
- * Target ~155 chars (Google truncates desktop SERP snippets around there).
- * If the first sentence fits, use it verbatim. If it doesn't, truncate at
- * a word boundary with an ellipsis. Adds a suffix with the format + source
- * count only when doing so keeps us under the target.
- */
-function brandPageDescription(): string {
-  const TARGET = 155;
-  // The lookahead requires whitespace or end-of-string after the period, so
-  // abbreviations like "C.F. Martin" don't get mistaken for sentence ends.
-  const firstSentence = (guide.intro.match(/^[^.!?]+[.!?](?=\s|$)/)?.[0] ?? guide.intro).trim();
-  const formatCount = guide.formats.length;
-  const sourceCount = guide.sources.length;
-  const suffix = ` ${formatCount} documented format${formatCount === 1 ? '' : 's'}, ${sourceCount} cited source${sourceCount === 1 ? '' : 's'}.`;
-
-  if (firstSentence.length + suffix.length <= TARGET) {
-    return firstSentence + suffix;
-  }
-  if (firstSentence.length <= TARGET) {
-    return firstSentence;
-  }
-  const cut = firstSentence.slice(0, TARGET);
-  const lastSpace = cut.lastIndexOf(' ');
-  return `${cut.slice(0, lastSpace > 0 ? lastSpace : TARGET).replace(/[,;:—-]+$/, '')}…`;
-}
-const description = brandPageDescription();
+const title = `${brandMeta.seoLabel ?? brandMeta.label} serial number decoder — guitarserials.org`;
+const description = guide.metaDescription;
 
 const breadcrumbJsonLd = {
   '@context': 'https://schema.org',
@@ -131,7 +115,12 @@ const breadcrumbJsonLd = {
 };
 ---
 
-<Base title={title} description={description}>
+<Base
+  title={title}
+  description={description}
+  ogImage={`/og/${brandMeta.slug}.png`}
+  ogImageAlt={`${brandMeta.seoLabel ?? brandMeta.label} serial number decoder — guitarserials.org`}
+>
   <script
     slot="head"
     is:inline
@@ -228,6 +217,43 @@ const breadcrumbJsonLd = {
     </section>
   )}
 
+  <section id="year-at-a-glance" class="mt-12">
+    <h2 class="display border-b border-paper-line pb-2 text-2xl font-medium italic text-ink dark:border-espresso-line dark:text-cream">
+      Year at a glance
+    </h2>
+    <div class="mt-4 overflow-x-auto">
+      <table class="w-full border-collapse text-left text-sm">
+        <caption class="mb-3 text-left text-xs text-ink-faint dark:text-cream-faint">
+          Every {brandMeta.label} serial format, the years it was used, and whether the serial
+          alone gives the year.
+        </caption>
+        <thead>
+          <tr class="border-b border-paper-line text-xs uppercase tracking-wide text-ink-faint dark:border-espresso-line dark:text-cream-faint">
+            <th scope="col" class="py-2 pr-4 font-medium">Format</th>
+            <th scope="col" class="py-2 pr-4 font-medium">Years used</th>
+            <th scope="col" class="py-2 font-medium">Year in serial?</th>
+          </tr>
+        </thead>
+        <tbody>
+          {glance.map(({ format: f, yearInSerial }) => (
+            <tr class="border-b border-paper-line dark:border-espresso-line">
+              <td class="py-2 pr-4">
+                <a
+                  href={formatHrefs.get(f.id) ?? `#${anchorFor(f)}`}
+                  class="text-ink underline decoration-paper-line underline-offset-4 hover:text-rust hover:decoration-rust dark:text-cream dark:decoration-espresso-line dark:hover:text-amber"
+                >
+                  {f.name}
+                </a>
+              </td>
+              <td class="py-2 pr-4 text-ink-soft dark:text-cream-soft">{f.yearRange}</td>
+              <td class="py-2 text-ink-soft dark:text-cream-soft">{yearInSerial}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
   <section class="mt-12">
     <h2 class="display border-b border-paper-line pb-2 text-2xl font-medium italic text-ink dark:border-espresso-line dark:text-cream">
       Supported formats
@@ -241,7 +267,7 @@ const breadcrumbJsonLd = {
             <div class="flex flex-col gap-4">
               <h3 class="display text-xl font-medium text-ink dark:text-cream">{era}</h3>
               {primary.map((f) => (
-                <FormatCard brandId={brandMeta.id} brandSlug={brandMeta.slug} format={f} />
+                <FormatCard brandId={brandMeta.id} brandSlug={brandMeta.slug} format={f} formatHref={formatHrefs.get(f.id)} />
               ))}
               {variants.length > 0 && (
                 <details class="group rounded-md border border-dashed border-paper-line px-4 py-2 dark:border-espresso-line open:border-solid">
@@ -250,7 +276,7 @@ const breadcrumbJsonLd = {
                   </summary>
                   <div class="flex flex-col gap-3">
                     {variants.map((f) => (
-                      <FormatCard brandId={brandMeta.id} brandSlug={brandMeta.slug} format={f} />
+                      <FormatCard brandId={brandMeta.id} brandSlug={brandMeta.slug} format={f} formatHref={formatHrefs.get(f.id)} />
                     ))}
                   </div>
                 </details>
@@ -263,7 +289,7 @@ const breadcrumbJsonLd = {
           <div class="flex flex-col gap-4">
             <h3 class="display text-xl font-medium text-ink dark:text-cream">Other formats</h3>
             {unassigned.map((f) => (
-              <FormatCard brandId={brandMeta.id} brandSlug={brandMeta.slug} format={f} />
+              <FormatCard brandId={brandMeta.id} brandSlug={brandMeta.slug} format={f} formatHref={formatHrefs.get(f.id)} />
             ))}
           </div>
         )}
@@ -271,7 +297,7 @@ const breadcrumbJsonLd = {
     ) : (
       <div class="mt-6 flex flex-col gap-4">
         {splitByPriority(guide.formats).primary.map((f) => (
-          <FormatCard brandId={brandMeta.id} brandSlug={brandMeta.slug} format={f} />
+          <FormatCard brandId={brandMeta.id} brandSlug={brandMeta.slug} format={f} formatHref={formatHrefs.get(f.id)} />
         ))}
         {splitByPriority(guide.formats).variants.length > 0 && (
           <details class="group rounded-md border border-dashed border-paper-line px-4 py-2 dark:border-espresso-line open:border-solid">
@@ -280,7 +306,7 @@ const breadcrumbJsonLd = {
             </summary>
             <div class="flex flex-col gap-3">
               {splitByPriority(guide.formats).variants.map((f) => (
-                <FormatCard brandId={brandMeta.id} brandSlug={brandMeta.slug} format={f} />
+                <FormatCard brandId={brandMeta.id} brandSlug={brandMeta.slug} format={f} formatHref={formatHrefs.get(f.id)} />
               ))}
             </div>
           </details>
@@ -316,34 +342,7 @@ const breadcrumbJsonLd = {
         <strong>Note on source quality:</strong> {guide.sourceNote}
       </p>
     )}
-    <ul class="mt-4 flex flex-col gap-3 text-sm">
-      {
-        guide.sources.map((s) => (
-          <li class="flex flex-col gap-1">
-            <div class="flex flex-wrap items-center gap-2">
-              {s.url ? (
-                <a
-                  href={s.url}
-                  rel="noopener external"
-                  class="font-medium text-ink underline underline-offset-2 hover:text-rust dark:text-cream dark:hover:text-amber"
-                >
-                  {s.label}
-                </a>
-              ) : (
-                <span class="font-medium text-ink dark:text-cream">{s.label}</span>
-              )}
-              <span
-                data-source-kind={s.kind}
-                class={`inline-block rounded px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide ${KIND_STYLE[s.kind]}`}
-              >
-                {KIND_LABEL[s.kind]}
-              </span>
-            </div>
-            {s.note && <p class="text-ink-soft dark:text-cream-soft">{s.note}</p>}
-          </li>
-        ))
-      }
-    </ul>
+    <SourceList sources={guide.sources} />
     <p class="mt-5 border-t border-paper-line pt-3 text-xs text-ink-faint dark:border-espresso-line dark:text-cream-faint">
       Every format rule on this page traces back to at least one of the sources above, or to a
       format-specific source on its card.
@@ -358,4 +357,24 @@ const breadcrumbJsonLd = {
       <a href="/methodology/" class="underline underline-offset-2 hover:text-rust dark:hover:text-amber">methodology</a>.
     </p>
   </section>
+
+  {relatedBrands.length > 0 && (
+    <section id="related-brands" class="mt-16">
+      <h2 class="display border-b border-paper-line pb-2 text-2xl font-medium italic text-ink dark:border-espresso-line dark:text-cream">
+        Related brands
+      </h2>
+      <ul class="mt-4 flex flex-wrap gap-x-6 gap-y-2">
+        {relatedBrands.map((b) => (
+          <li>
+            <a
+              href={`/brands/${b.slug}/`}
+              class="text-rust underline underline-offset-2 hover:text-rust-strong dark:text-amber dark:hover:text-amber-strong"
+            >
+              {b.label} serial numbers
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
 </Base>

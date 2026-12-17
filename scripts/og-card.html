@@ -2,9 +2,13 @@
 <!--
   Source template for the Open Graph / social preview card.
 
-  Regenerate the PNG by running the playwright script in
-  scripts/generate-og.mjs, or by opening this page in a browser at
-  exactly 1200×630 and screenshotting.
+  Regenerate the PNGs by running scripts/generate-og.mjs, or by opening
+  this page in a browser at exactly 1200×630 and screenshotting.
+
+  With no query string it renders the site-wide card (og-default.png).
+  ?title=<brand>&subtitle=<line> renders a brand card: the title replaces
+  the first hero line and the subtitle the italic line. Long titles shrink
+  to fit the width.
 
   The design mirrors the home hero: parchment bg, ink body type,
   rust accent for the italic display line, small serif wordmark,
@@ -47,9 +51,10 @@
         height: 630px;
         position: relative;
         overflow: hidden;
-        background-image:
-          radial-gradient(circle at 25% 30%, rgba(170, 130, 90, 0.07) 0, transparent 40%),
-          radial-gradient(circle at 75% 70%, rgba(170, 130, 90, 0.07) 0, transparent 40%);
+        /*
+         * Flat parchment, no paper-grain gradients: their dithering pushed
+         * each PNG over the 300 KB limit (generate-og.mjs enforces it).
+         */
       }
 
       .card {
@@ -169,7 +174,7 @@
 
       <div class="hero">
         <h1>
-          Paste a serial.
+          <span class="title">Paste a serial.</span>
           <span class="italic">Read it back.</span>
         </h1>
         <p class="subcopy">
@@ -187,5 +192,28 @@
         <div class="url">guitarserials.org</div>
       </div>
     </div>
+    <script>
+      const params = new URLSearchParams(location.search);
+      const title = params.get('title');
+      const subtitle = params.get('subtitle');
+      if (title) {
+        document.querySelector('.hero .title').textContent = title;
+        // The sample decode is a Gibson serial; keep it off brand cards.
+        document.querySelector('.sample').remove();
+      }
+      if (subtitle) document.querySelector('.hero .italic').textContent = subtitle;
+      // Shrink the hero until it fits on its lines without overflowing.
+      const h1 = document.querySelector('.hero h1');
+      const maxWidth = 1200 - 2 * 64;
+      for (let size = 112; size > 48; size -= 4) {
+        h1.style.fontSize = `${size}px`;
+        const lines = [...h1.children].map((el) => {
+          const r = document.createRange();
+          r.selectNodeContents(el);
+          return r.getBoundingClientRect().width;
+        });
+        if (Math.max(...lines) <= maxWidth) break;
+      }
+    </script>
   </body>
 </html>

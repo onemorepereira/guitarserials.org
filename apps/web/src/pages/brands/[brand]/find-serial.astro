@@ -22,7 +22,12 @@ if (!brandMeta) {
   return Astro.redirect('/404');
 }
 
-const canonical = `/brands/${brandMeta.slug}/#find-serial`;
+/*
+ * No <link rel="canonical">: the target carries a fragment, which Google
+ * doesn't support in canonicals. noindex plus the redirect is enough, and the
+ * page stays out of the sitemap (astro.config.mjs filter).
+ */
+const target = `/brands/${brandMeta.slug}/#find-serial`;
 ---
 
 <!doctype html>
@@ -31,15 +36,14 @@ const canonical = `/brands/${brandMeta.slug}/#find-serial`;
     <meta charset="UTF-8" />
     <title>Redirecting — {brandMeta.label} serial location</title>
     <meta name="robots" content="noindex" />
-    <meta http-equiv="refresh" content={`0; url=${canonical}`} />
-    <link rel="canonical" href={canonical} />
-    <script is:inline define:vars={{ canonical }}>
-      window.location.replace(canonical);
+    <meta http-equiv="refresh" content={`0; url=${target}`} />
+    <script is:inline define:vars={{ target }}>
+      window.location.replace(target);
     </script>
   </head>
   <body>
     <p>
-      Redirecting to <a href={canonical}>{canonical}</a>…
+      Redirecting to <a href={target}>{target}</a>…
     </p>
   </body>
 </html>

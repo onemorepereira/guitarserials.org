@@ -57,9 +57,13 @@ A field-evidence rule's card in `brandGuides.ts` carries a `field` source. It ha
 
 Add the card's ID to `FIELD_FORMATS` in `apps/web/e2e/guides.spec.ts`, which checks that the list matches the cards with a `field` source.
 
+## Content dates
+
+When you change a brand's guide content (`apps/web/src/lib/brandGuides.ts`), bump that brand's `LAST_REVIEWED` date in `apps/web/src/lib/pageDates.mjs`; for the home, about or methodology page, bump its `PAGE_DATES` entry. These dates are the sitemap `lastmod`, and nothing can detect a forgotten bump. `SITE_DATA_YEAR`, in the same file, is bumped yearly (below).
+
 ## Yearly maintenance
 
-Each January, bump `SITE_DATA_YEAR` in `apps/web/src/lib/siteDataYear.ts` (the pinned "today" year for card examples and tests; the interactive decoder uses the later of it and the visitor's current year, so it keeps decoding new serials if the bump is late) and the default `PARITY_TODAY_YEAR` in `scripts/parity/record_plugin.py`. Then re-record the scraper parity fixture with `scripts/parity/record.sh /path/to/reverb-scrapper`, which writes `packages/core/tests/fixtures/scraper-parity.json`, and run `pnpm --filter @guitarserials/core test`.
+Each January, bump `SITE_DATA_YEAR` in `apps/web/src/lib/pageDates.mjs` (the pinned "today" year for card examples and tests; the interactive decoder uses the later of it and the visitor's current year, so it keeps decoding new serials if the bump is late) and the default `PARITY_TODAY_YEAR` in `scripts/parity/record_plugin.py`. Then re-record the scraper parity fixture with `scripts/parity/record.sh /path/to/reverb-scrapper`, which writes `packages/core/tests/fixtures/scraper-parity.json`, and run `pnpm --filter @guitarserials/core test`.
 
 ## Local development
 

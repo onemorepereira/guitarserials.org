@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "synth": "cdk synth",
     "deploy": "cdk deploy",
-    "diff": "cdk diff"
+    "diff": "cdk diff",
+    "test": "node --test 'test/*.test.mjs'"
   },
   "dependencies": {
     "aws-cdk-lib": "2.173.2",

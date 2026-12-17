@@ -1,3 +1,4 @@
+import * as path from 'node:path';
 import * as cdk from 'aws-cdk-lib';
 import {
   aws_certificatemanager as acm,
@@ -9,6 +10,7 @@ import {
   aws_route53_targets as targets,
 } from 'aws-cdk-lib';
 import type { Construct } from 'constructs';
+import { CSP_DIRECTIVES } from './csp.mjs';
 
 export interface SiteStackProps extends cdk.StackProps {
   /** Apex domain (e.g. guitarserials.org). A www alias is also created. */
@@ -65,8 +67,8 @@ export class SiteStack extends cdk.Stack {
       validation: acm.CertificateValidation.fromDns(hostedZone),
     });
 
-    // Security headers. Conservative CSP — we only load fonts from Google
-    // Fonts and don't ship any third-party scripts.
+    // Security headers. Conservative CSP — no third-party scripts. The
+    // directives live in csp.mjs so node:test can assert on them.
     const responseHeadersPolicy = new cloudfront.ResponseHeadersPolicy(this, 'SecurityHeaders', {
       responseHeadersPolicyName: 'guitarserials-security-headers',
       securityHeadersBehavior: {
@@ -87,17 +89,7 @@ export class SiteStack extends cdk.Stack {
         },
         xssProtection: { protection: true, modeBlock: true, override: true },
         contentSecurityPolicy: {
-          contentSecurityPolicy: [
-            "default-src 'self'",
-            "script-src 'self' 'unsafe-inline'",
-            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-            'font-src https://fonts.gstatic.com',
-            "img-src 'self' data:",
-            "connect-src 'self'",
-            "frame-ancestors 'none'",
-            "base-uri 'self'",
-            "form-action 'self'",
-          ].join('; '),
+          contentSecurityPolicy: CSP_DIRECTIVES.join('; '),
           override: true,
         },
       },
@@ -109,39 +101,22 @@ export class SiteStack extends cdk.Stack {
       },
     });
 
-    // A CloudFront Function rewrites `/path/` to `/path/index.html` so Astro's
-    // folder-based routes (e.g. /brands/gibson/) resolve to their index file
-    // without hitting a bucket 403.
-    // Two jobs at the viewer-request edge:
-    //   1. 301-redirect no-trailing-slash (extensionless) paths to /slash/ form
-    //      so Google doesn't see /brands/gibson and /brands/gibson/ as two
+    // Viewer-request CloudFront Function (code and tests: viewer-request.js,
+    // test/viewer-request.test.mjs). Three jobs at the edge:
+    //   1. 301 www.<domain> → the apex, in one hop, path and query kept.
+    //   2. 301 no-trailing-slash (extensionless) paths to the /slash/ form so
+    //      Google doesn't see /brands/gibson and /brands/gibson/ as two
     //      documents. Canonical URL is the trailing-slash form.
-    //   2. Rewrite /folder/ requests to /folder/index.html so S3+OAC serves
+    //   3. Rewrite /folder/ requests to /folder/index.html so S3+OAC serves
     //      the generated HTML (S3 + OAC can't resolve index documents on its
     //      own — only the legacy website endpoint can, and that can't use OAC).
     const rewriteFn = new cloudfront.Function(this, 'IndexRewrite', {
       functionName: 'guitarserials-index-rewrite',
-      code: cloudfront.FunctionCode.fromInline(`
-        function handler(event) {
-          var req = event.request;
-          var uri = req.uri;
-          if (!uri.endsWith('/') && uri.indexOf('.') < 0) {
-            return {
-              statusCode: 301,
-              statusDescription: 'Moved Permanently',
-              headers: {
-                'location': { value: uri + '/' },
-                'cache-control': { value: 'public, max-age=604800' }
-              }
-            };
-          }
-          if (uri.endsWith('/')) {
-            req.uri = uri + 'index.html';
-          }
-          return req;
-        }
-      `),
-      comment: '301 no-slash → slash; serve index.html for folder routes',
+      code: cloudfront.FunctionCode.fromFile({
+        filePath: path.join(__dirname, 'viewer-request.js'),
+      }),
+      runtime: cloudfront.FunctionRuntime.JS_2_0,
+      comment: '301 www → apex and no-slash → slash; serve index.html for folder routes',
     });
 
     const distribution = new cloudfront.Distribution(this, 'SiteDistribution', {

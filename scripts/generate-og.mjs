@@ -1,56 +1,76 @@
 #!/usr/bin/env node
 /**
- * Regenerate apps/web/public/og-default.png from scripts/og-card.html.
+ * Regenerate the Open Graph cards from scripts/og-card.html:
  *
- * Loads the HTML at exactly 1200×630 via Playwright's Chromium build and
- * screenshots it as PNG. Fonts come from Google Fonts, so run this with
- * a network connection and wait for fonts to load before screenshotting.
+ *   apps/web/public/og-default.png   the site-wide card
+ *   apps/web/public/og/<slug>.png    one per brand (slugs and labels are
+ *                                    read from apps/web/src/lib/brands.ts)
  *
- * Usage:
- *   pnpm og:generate
+ * Each is a 1200×630 screenshot at deviceScaleFactor 1, made with
+ * Playwright's Chromium. The template loads Google Fonts, so run this with a
+ * network connection. Exits non-zero if any file is over 300 KB; the fix is
+ * to simplify the card (e.g. its gradients), not to switch formats.
  *
- * Or directly:
- *   node scripts/generate-og.mjs
+ *   pnpm og:generate     (or: node scripts/generate-og.mjs)
  */
-import { existsSync, mkdirSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
+import { relative, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { launchChromium, repoRoot } from './launch-chromium.mjs';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-const repoRoot = resolve(__dirname, '..');
+const MAX_BYTES = 300 * 1024;
 const template = resolve(repoRoot, 'scripts', 'og-card.html');
-const outputDir = resolve(repoRoot, 'apps', 'web', 'public');
-const output = resolve(outputDir, 'og-default.png');
+const publicDir = resolve(repoRoot, 'apps', 'web', 'public');
+const brandsSrc = resolve(repoRoot, 'apps', 'web', 'src', 'lib', 'brands.ts');
 
 if (!existsSync(template)) {
   console.error(`Template not found: ${template}`);
   process.exit(1);
 }
-if (!existsSync(outputDir)) mkdirSync(outputDir, { recursive: true });
+mkdirSync(resolve(publicDir, 'og'), { recursive: true });
 
-// The `playwright` package is a transitive of `@playwright/test` (installed
-// in apps/web); in a pnpm workspace it lives under the root node_modules/.pnpm
-// store. Resolve it from the repo root so this script works regardless of
-// which workspace Node was launched from.
-const playwrightEntry = resolve(repoRoot, 'node_modules/playwright/index.mjs');
-const fallbackEntry = resolve(
-  repoRoot,
-  'node_modules/.pnpm/playwright@1.59.1/node_modules/playwright/index.mjs',
-);
-const playwrightPath = existsSync(playwrightEntry) ? playwrightEntry : fallbackEntry;
-const { chromium } = await import(pathToFileURL(playwrightPath).toString());
+/** { slug, label } per brand: each BRANDS entry's slug plus seoLabel ?? label. */
+function readBrands() {
+  const src = readFileSync(brandsSrc, 'utf8');
+  const body = src.slice(src.indexOf('export const BRANDS'));
+  const str = (block, key) => block.match(new RegExp(`\\b${key}: '([^']*)'`))?.[1];
+  return body
+    .split(/\n\s*\{/)
+    .slice(1)
+    .map((block) => ({
+      slug: str(block, 'slug'),
+      label: str(block, 'seoLabel') ?? str(block, 'label'),
+    }))
+    .filter((b) => b.slug && b.label);
+}
 
-const browser = await chromium.launch();
+const cards = [
+  { file: 'og-default.png', query: '' },
+  ...readBrands().map(({ slug, label }) => ({
+    file: `og/${slug}.png`,
+    query: `?${new URLSearchParams({ title: label, subtitle: 'Serial numbers, decoded.' })}`,
+  })),
+];
+
+const browser = await launchChromium();
 const context = await browser.newContext({
   viewport: { width: 1200, height: 630 },
-  deviceScaleFactor: 2,
+  deviceScaleFactor: 1,
 });
 const page = await context.newPage();
-await page.goto(pathToFileURL(template).toString(), { waitUntil: 'networkidle' });
-// Small extra wait for custom fonts to paint.
-await page.waitForTimeout(500);
-await page.screenshot({ path: output, type: 'png', omitBackground: false });
+const tooBig = [];
+for (const { file, query } of cards) {
+  await page.goto(pathToFileURL(template).toString() + query, { waitUntil: 'networkidle' });
+  await page.evaluate(() => document.fonts.ready);
+  const output = resolve(publicDir, file);
+  await page.screenshot({ path: output, type: 'png' });
+  const bytes = statSync(output).size;
+  console.log(`Wrote ${relative(repoRoot, output)} (${Math.round(bytes / 1024)} KB)`);
+  if (bytes > MAX_BYTES) tooBig.push(`${file}: ${bytes} bytes`);
+}
 await browser.close();
 
-console.log(`Wrote ${output}`);
+if (tooBig.length > 0) {
+  console.error(`Over the ${MAX_BYTES}-byte limit:\n  ${tooBig.join('\n  ')}`);
+  process.exit(1);
+}

@@ -12,6 +12,7 @@
     "preview": "astro preview",
     "typecheck": "astro check",
     "astro": "astro",
+    "audit:seo": "node scripts/audit-dist.mjs",
     "test:e2e": "playwright test",
     "test": "playwright test"
   },

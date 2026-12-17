@@ -1,0 +1,39 @@
+---
+import type { Source } from '../lib/brandGuides';
+import { KIND_LABEL, KIND_STYLE } from '../lib/sourceKinds';
+
+interface Props {
+  sources: Source[];
+}
+
+const { sources } = Astro.props;
+---
+
+<ul class="mt-4 flex flex-col gap-3 text-sm">
+  {
+    sources.map((s) => (
+      <li class="flex flex-col gap-1">
+        <div class="flex flex-wrap items-center gap-2">
+          {s.url ? (
+            <a
+              href={s.url}
+              rel="noopener external"
+              class="font-medium text-ink underline underline-offset-2 hover:text-rust dark:text-cream dark:hover:text-amber"
+            >
+              {s.label}
+            </a>
+          ) : (
+            <span class="font-medium text-ink dark:text-cream">{s.label}</span>
+          )}
+          <span
+            data-source-kind={s.kind}
+            class={`inline-block rounded px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide ${KIND_STYLE[s.kind]}`}
+          >
+            {KIND_LABEL[s.kind]}
+          </span>
+        </div>
+        {s.note && <p class="text-ink-soft dark:text-cream-soft">{s.note}</p>}
+      </li>
+    ))
+  }
+</ul>
