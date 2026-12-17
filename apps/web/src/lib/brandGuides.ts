@@ -1000,6 +1000,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
       {
         id: 'prs_core_7digit',
         name: 'Core 7-digit sequence (YY prefix from 2017)',
+        seoTitle: 'PRS Core 7-digit serial numbers (2013+)',
         yearRange: '2013+',
         example: '250418292',
         exampleYear: 2025,
