@@ -940,13 +940,14 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
       },
       {
         id: 'prs_core_7digit',
-        name: 'Core YY + 7-digit sequence (2017+)',
-        yearRange: '2017+',
+        name: 'Core 7-digit sequence (YY prefix from 2017)',
+        yearRange: '2013+',
         example: '250418292',
         exampleYear: 2025,
         rule: 'A 2-digit year (17–29), then the set-neck sequence written with a leading 0 (0NNNNNN). With the year prefix the year is read from it: 25 0418292 = 2025. A bare 0[2-5]NNNNN sequence takes its year from the set-neck table, using the field-evidence rows past 2024.',
         gotchas: [
           'The bare 7-digit form rests on field evidence (sequences seen run 0265000–0438000) and is capped at medium confidence; the YY form is not capped.',
+          'A bare sequence from 0200001 to 0236147 reads as 2013–2016 from the set-neck table (e.g. 0215000 on a 2014 listing = 2014); the YY-prefixed form starts in 2017.',
           'Not claimed on an SE model hint.',
         ],
         sources: [

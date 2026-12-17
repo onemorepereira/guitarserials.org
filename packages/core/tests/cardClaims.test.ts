@@ -57,6 +57,15 @@ describe('prs_core_6digit year range', () => {
   });
 });
 
+describe('prs_core_7digit year range', () => {
+  it('a bare 0200001–0236147 sequence reads 2013–2016 from the set-neck table', () => {
+    const m = matchSerial('0215000', 'prs', { listingYear: 2014, todayYear: 2026 });
+    expect(m?.brandFormat).toBe('prs_core_7digit');
+    expect(m?.decodedYear).toBe(2014);
+    expect(m?.best.confidenceCap).toBe('medium');
+  });
+});
+
 describe('gibson_cs_historic: when the rule claims', () => {
   it('on the Custom Shop brand it claims with no listing year or model hint', () => {
     const r = decode('991234', 'gibson custom shop');

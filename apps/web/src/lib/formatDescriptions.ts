@@ -90,7 +90,7 @@ export const FORMAT_DESCRIPTIONS: Record<string, string> = {
   prs_core_6digit:
     'PRS Core 6-digit sequence without its year prefix — year from the set-neck table, including field-evidence rows for 2023-2026 (capped at medium).',
   prs_core_7digit:
-    'PRS Core 2017+ — YY + 0NNNNNN sequence; the bare 7-digit sequence takes its year from the set-neck table (capped at medium).',
+    'PRS Core 7-digit (2013+) — YY + 0NNNNNN sequence from 2017; a bare 0NNNNNN sequence takes its year from the set-neck table, 2013 onward (capped at medium).',
   prs_core_pre2008:
     "PRS Core set-neck pre-2008 — single-digit year prefix + sequential. Year decoded via PRS's official set-neck cumulative-range table (1985–2024).",
   prs_s2:
