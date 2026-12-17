@@ -6,7 +6,9 @@ import {
   PRS_BASS_SET_NECK_RANGES,
   PRS_CE_RANGES,
   PRS_EG_RANGES,
+  PRS_S2_FIELD_RANGES,
   PRS_S2_RANGES,
+  PRS_SET_NECK_FIELD_RANGES,
   PRS_SET_NECK_RANGES,
   PRS_SWAMP_ASH_RANGES,
 } from '../src/patterns/prs.js';
@@ -23,7 +25,9 @@ type PrsRange = [year: number, start: number, end: number];
 
 const ALL_TABLES: ReadonlyArray<[string, PrsRange[]]> = [
   ['PRS_SET_NECK_RANGES', PRS_SET_NECK_RANGES],
+  ['PRS_SET_NECK_FIELD_RANGES', PRS_SET_NECK_FIELD_RANGES],
   ['PRS_S2_RANGES', PRS_S2_RANGES],
+  ['PRS_S2_FIELD_RANGES', PRS_S2_FIELD_RANGES],
   ['PRS_CE_RANGES', PRS_CE_RANGES],
   ['PRS_EG_RANGES', PRS_EG_RANGES],
   ['PRS_SWAMP_ASH_RANGES', PRS_SWAMP_ASH_RANGES],
@@ -73,7 +77,34 @@ describe.each(ALL_TABLES)('%s boundary coverage', (name, table) => {
   });
 });
 
-describe('Documented gaps surface as null', () => {
+describe('Field-evidence tables sit beside the published ones', () => {
+  it.each([
+    ['Set-Neck', PRS_SET_NECK_RANGES, PRS_SET_NECK_FIELD_RANGES],
+    ['S2', PRS_S2_RANGES, PRS_S2_FIELD_RANGES],
+  ] as const)('%s published and field rows never overlap', (_name, published, field) => {
+    for (const [yp, sp, ep] of published) {
+      for (const [yf, sf, ef] of field) {
+        expect(ep < sf || ef < sp, `${yp} (${sp}-${ep}) overlaps field ${yf} (${sf}-${ef})`).toBe(
+          true,
+        );
+      }
+    }
+  });
+
+  it('field rows fill the published 2023 gaps exactly', () => {
+    expect(findYearInRanges(363799, PRS_SET_NECK_FIELD_RANGES)).toBe(2023);
+    expect(findYearInRanges(375042, PRS_SET_NECK_FIELD_RANGES)).toBe(2023);
+    expect(findYearInRanges(67489, PRS_S2_FIELD_RANGES)).toBe(2023);
+    expect(findYearInRanges(71819, PRS_S2_FIELD_RANGES)).toBe(2023);
+  });
+
+  it('field rows continue straight after the published table ends', () => {
+    expect(findYearInRanges(397951, PRS_SET_NECK_FIELD_RANGES)).toBe(2025);
+    expect(findYearInRanges(78570, PRS_S2_FIELD_RANGES)).toBe(2024);
+  });
+});
+
+describe('Documented gaps surface as null in the published tables', () => {
   it('Set-Neck 2023→2024 gap (363799-375042) is undecodable', () => {
     expect(findYearInRanges(363799, PRS_SET_NECK_RANGES)).toBeNull();
     expect(findYearInRanges(375042, PRS_SET_NECK_RANGES)).toBeNull();

@@ -1,6 +1,13 @@
-import { singleCandidateMatch } from '../buildMatch.js';
+import { buildMatch, fieldEvidenceMatch, singleCandidateMatch } from '../buildMatch.js';
 import { PRS_CTI_YEAR_BASE } from '../helpers.js';
-import type { SerialMatch } from '../types.js';
+import type { SerialMatch, SerialMatchCandidate } from '../types.js';
+
+/**
+ * PRS CTC (Cor-Tek China) letter-to-year base: A=2017, B=2018, ... Same
+ * structure as CTI but one year earlier (CTCF = 2022 on SE Hollowbody
+ * Standard listings). Ported from reverb-scrapper `_PRS_CTC_YEAR_BASE`.
+ */
+export const PRS_CTC_YEAR_BASE = 2017;
 
 /**
  * PRS serial-number ranges — every table below is sourced from PRS's own
@@ -61,9 +68,24 @@ export const PRS_SET_NECK_RANGES: Array<[number, number, number]> = [
   // transcription typo; the continuation from 2022's end (354905) gives
   // 354906 as the correct start.
   [2023, 354906, 363798],
-  // 2024 — there's a gap 363799-375042 in PRS's published data; values in
-  // that gap don't match any year range and will fall through to year=null.
+  // 2024 — there's a gap 363799-375042 in PRS's published data; it is
+  // covered by PRS_SET_NECK_FIELD_RANGES below (field evidence).
   [2024, 375043, 397950],
+];
+
+/**
+ * Set-neck (Core) rows that rest on field evidence, not PRS's table: the
+ * 2023 gap and 2025–2026, fitted on 151 then 177 agreed "YY 0DDDDDD"
+ * headstock stamps read from listing photos (reverb-scrapper
+ * docs/research/prs-core-serial-years.md, 2026-11-22; rescan 2026-12-05).
+ * 2026 runs to the highest agreed stamp seen (439118); above it there is no
+ * year until there is evidence. Checked after PRS_SET_NECK_RANGES; a hit is
+ * capped at 'medium'.
+ */
+export const PRS_SET_NECK_FIELD_RANGES: Array<[number, number, number]> = [
+  [2023, 363799, 375042],
+  [2025, 397951, 420775],
+  [2026, 420776, 439118],
 ];
 
 /** S2 Series, 2013–2024. Sequence is the digits AFTER the literal "S2". */
@@ -81,8 +103,23 @@ export const PRS_S2_RANGES: Array<[number, number, number]> = [
   [2021, 49422, 59387],
   [2022, 59388, 65338],
   [2023, 65339, 67488],
-  // Gap from 67489 to 71819 in PRS's published data.
+  // Gap from 67489 to 71819 in PRS's published data; see PRS_S2_FIELD_RANGES.
   [2024, 71820, 78569],
+];
+
+/**
+ * S2 rows that rest on field evidence, not PRS's table: the 2023 gap, the
+ * rest of 2024, 2025 and 2026, fitted on 825 agreed "YY S2DDDDDD" headstock
+ * stamps read from listing photos (reverb-scrapper
+ * docs/research/prs-s2-serial-years.md, 2026-11-21; rescan 2026-12-05).
+ * 2026 runs to the highest agreed stamp seen (90686). Checked after
+ * PRS_S2_RANGES; a hit is capped at 'medium'.
+ */
+export const PRS_S2_FIELD_RANGES: Array<[number, number, number]> = [
+  [2023, 67489, 71819],
+  [2024, 78570, 79813],
+  [2025, 79814, 86798],
+  [2026, 86799, 90686],
 ];
 
 /** CE models 1988–2008. Prefix is "7" pre-1998, "7 or CE" in 1998, "CE" after. */
@@ -174,16 +211,49 @@ export function findYearInRanges(
 }
 
 /**
+ * Set-neck year for a Core sequence: PRS's published table first, then the
+ * field-evidence rows. `field` tells the caller to cap the decode.
+ */
+function setNeckYear(sequential: number): { year: number | null; field: boolean } {
+  const published = findYearInRanges(sequential, PRS_SET_NECK_RANGES);
+  if (published !== null) return { year: published, field: false };
+  const field = findYearInRanges(sequential, PRS_SET_NECK_FIELD_RANGES);
+  return { year: field, field: field !== null };
+}
+
+/** Last year and last sequence any Set-Neck row (published or field) covers. */
+const SET_NECK_LAST_YEAR = Math.max(
+  ...[...PRS_SET_NECK_RANGES, ...PRS_SET_NECK_FIELD_RANGES].map(([year]) => year),
+);
+const SET_NECK_LAST_END = Math.max(
+  ...[...PRS_SET_NECK_RANGES, ...PRS_SET_NECK_FIELD_RANGES].map(([, , end]) => end),
+);
+
+/**
  * Pre-2008 Core/CE year cross-check: the single-digit year prefix must match
  * the last digit of the year the sequential decodes to, otherwise the decode
- * isn't a valid Core serial. Callers that want to try CE / Swamp Ash / EG /
- * bass tables can do so when this returns null.
+ * isn't a valid Core serial. One-digit years ended in 2008, so later rows
+ * never qualify. Callers that want to try CE / Swamp Ash / EG / bass tables
+ * can do so when this returns null.
  */
 function prePRS2008Year(sequential: number, yearDigit: number): number | null {
   for (const [year, start, end] of PRS_SET_NECK_RANGES) {
-    if (sequential >= start && sequential <= end && year % 10 === yearDigit) return year;
+    if (year < 2008 && sequential >= start && sequential <= end && year % 10 === yearDigit) {
+      return year;
+    }
   }
   return null;
+}
+
+/**
+ * True if the model hint clearly names a PRS SE-line guitar: "SE" alone or
+ * starting "SE " (so "Semi-hollow" does not trip it). Ported 1:1 from
+ * reverb-scrapper `_is_se_model`.
+ */
+export function isPrsSeModel(modelHint: string | null): boolean {
+  if (!modelHint) return false;
+  const upper = modelHint.toUpperCase().trim();
+  return upper === 'SE' || upper.startsWith('SE ');
 }
 
 /**
@@ -205,12 +275,20 @@ export function matchPrs(
   // -------- S2 Series --------
   // S2 + 6 or 7 digits. Decode via the official S2 sequential range table;
   // fall back to null-year for sequentials outside the documented ranges.
+  // An SE never carries an S2 serial (separate product lines and serial
+  // pools), so an S2 serial on an SE model hint is refused. Published rows
+  // keep their 'high' override; field rows are capped at 'medium'.
   {
     const m = text.match(/^S2(\d{6,7})$/);
     if (m) {
+      if (isPrsSeModel(modelHint)) return null;
       const sequential = parseInt(m[1] as string, 10);
-      const decoded = findYearInRanges(sequential, PRS_S2_RANGES);
-      return singleCandidateMatch(m[0], decoded, 'prs_s2', listingYear, 'high');
+      const published = findYearInRanges(sequential, PRS_S2_RANGES);
+      if (published === null) {
+        const field = findYearInRanges(sequential, PRS_S2_FIELD_RANGES);
+        if (field !== null) return fieldEvidenceMatch(m[0], field, 'prs_s2', listingYear);
+      }
+      return singleCandidateMatch(m[0], published, 'prs_s2', listingYear, 'high');
     }
   }
 
@@ -262,6 +340,21 @@ export function matchPrs(
     }
   }
 
+  // -------- CTC (Cor-Tek China): CTC + letter + 4-6 digits, A=2017 --------
+  {
+    const m = text.match(/^CTC([A-Z])(\d{4,6})$/);
+    if (m) {
+      const yearOffset = (m[1] as string).charCodeAt(0) - 'A'.charCodeAt(0);
+      return singleCandidateMatch(
+        m[0],
+        PRS_CTC_YEAR_BASE + yearOffset,
+        'prs_ctc',
+        listingYear,
+        'high',
+      );
+    }
+  }
+
   // -------- SE Indonesia IA–IE (2014–2018) --------
   {
     const m = text.match(/^I([A-E])(\d{4,6})$/);
@@ -291,12 +384,100 @@ export function matchPrs(
     }
   }
 
-  // -------- Core / CE 2008+ two-digit year prefix --------
+  // -------- Core 2017+ "YY 0NNNNNN" (prs_core_7digit) --------
+  // Two-digit year, then a 7-digit sequence with a leading 0; the serial is
+  // the 7-digit sequence. The bare sequence takes its year from the Set-Neck
+  // table and is capped at 'medium' (field evidence: sequences seen run
+  // 0265k-0438k, so the second digit is 2-5). The YY form takes its year
+  // from the prefix and is not capped. Not on SE models.
   {
-    const m = text.match(/^(0[89]|[12]\d)(\d{4,6})$/);
+    const m = text.match(/^(1[7-9]|2\d)?(0[2-5]\d{5})$/);
+    if (m && !isPrsSeModel(modelHint)) {
+      const sequence = m[2] as string;
+      if (m[1]) {
+        return singleCandidateMatch(
+          sequence,
+          2000 + parseInt(m[1], 10),
+          'prs_core_7digit',
+          listingYear,
+        );
+      }
+      const { year } = setNeckYear(parseInt(sequence, 10));
+      return fieldEvidenceMatch(sequence, year, 'prs_core_7digit', listingYear);
+    }
+  }
+
+  // -------- Core / CE 2008+ two-digit year prefix --------
+  // "YY DDDDDD": every sequence since 2008 is >= 132402, so the sequence is
+  // always 6 digits ("YY + 4-5 digits" was never a real stamp).
+  {
+    const m = text.match(/^(0[89]|[12]\d)(\d{6})$/);
     if (m) {
       const year2 = parseInt(m[1] as string, 10);
       return singleCandidateMatch(m[0], 2000 + year2, 'prs_core', listingYear);
+    }
+  }
+
+  // -------- Core sequence without its stamped year (prs_core_6digit) --------
+  // 6 digits starting 1-4: a Core sequence whose year comes from the Set-Neck
+  // table, capped at 'medium' (field evidence). The same string can be a
+  // pre-2008 "Y + 5 digits" serial that passes the table cross-check
+  // (316000: 1993, or the 2021 sequence). With a listing year, the closer
+  // reading wins, a tie going to the sequence (as the scraper does). With no
+  // listing year (design ADR-7) the published pre-2008 reading is best, the
+  // sequence reading is a second candidate and the tier is capped at
+  // 'review'; if the sequence reading has no year, the published reading
+  // stands alone. Not on SE or bass models (bass keeps the tables below).
+  {
+    const m = text.match(/^[1-4]\d{5}$/);
+    if (m && !isPrsSeModel(modelHint) && !matchesHint(modelHint, ['bass'])) {
+      const n = parseInt(text, 10);
+      const { year: tableYear } = setNeckYear(n);
+      const sequence: SerialMatchCandidate | null =
+        tableYear !== null || n > SET_NECK_LAST_END
+          ? {
+              serial: text,
+              decodedYear: tableYear,
+              decodedMonth: null,
+              decodedDay: null,
+              brandFormat: 'prs_core_6digit',
+              sourceTag: null,
+              confidenceCap: 'medium',
+              confidenceOverride: null,
+            }
+          : null;
+      const preYear = prePRS2008Year(parseInt(text.slice(1), 10), parseInt(text[0] as string, 10));
+      const published: SerialMatchCandidate | null =
+        preYear !== null
+          ? {
+              serial: text,
+              decodedYear: preYear,
+              decodedMonth: null,
+              decodedDay: null,
+              brandFormat: 'prs_core_pre2008',
+              sourceTag: null,
+              confidenceCap: null,
+              confidenceOverride: null,
+            }
+          : null;
+
+      if (sequence && published) {
+        if (listingYear === null) {
+          if (sequence.decodedYear === null) {
+            return buildMatch(text, [published], published, null);
+          }
+          const best: SerialMatchCandidate = { ...published, confidenceCap: 'review' };
+          return buildMatch(text, [best, sequence], best, null);
+        }
+        // Sequence past the table counts as the year after the table's end.
+        const afterTable = SET_NECK_LAST_YEAR + 1;
+        const dist = (c: SerialMatchCandidate) =>
+          Math.abs((c.decodedYear ?? afterTable) - listingYear);
+        const best = dist(published) < dist(sequence) ? published : sequence;
+        return buildMatch(text, [sequence, published], best, listingYear);
+      }
+      if (sequence) return buildMatch(text, [sequence], sequence, listingYear);
+      if (published) return buildMatch(text, [published], published, listingYear);
     }
   }
 
