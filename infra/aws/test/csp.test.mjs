@@ -16,6 +16,12 @@ test('style-src allows the site itself', () => {
   assert.ok(directive('style-src').includes("'self'"));
 });
 
+test('no Google font hosts remain (fonts are self-hosted)', () => {
+  for (const d of CSP_DIRECTIVES) {
+    assert.ok(!/googleapis|gstatic/.test(d), `no Google host in "${d}"`);
+  }
+});
+
 test('directives are bare strings, joinable into one header', () => {
   for (const d of CSP_DIRECTIVES) {
     assert.equal(typeof d, 'string');
