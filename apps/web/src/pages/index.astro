@@ -2,8 +2,9 @@
 import Decoder from '../components/Decoder';
 import Base from '../layouts/Base.astro';
 import { BRANDS } from '../lib/brands';
+import { BRAND_COUNT, FORMAT_COUNT } from '../lib/stats';
 
-const brandCount = BRANDS.length;
+const brandCount = BRAND_COUNT;
 const brandCountWord = [
   'zero',
   'one',
@@ -57,7 +58,7 @@ const organizationJsonLd = {
   url: 'https://guitarserials.org/',
   logo: 'https://guitarserials.org/favicon.svg',
   description:
-    'Free, open-source guitar serial-number decoder. 18 brands, 115 format rules, a century of production. Runs in the browser; no analytics, no tracking.',
+    `Free, open-source guitar serial-number decoder. ${BRAND_COUNT} brands, ${FORMAT_COUNT} format rules, a century of production. Runs in the browser; no analytics, no tracking.`,
   sameAs: ['https://github.com/onemorepereira/guitarserials.org'],
 };
 ---

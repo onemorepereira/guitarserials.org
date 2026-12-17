@@ -4,20 +4,7 @@ import FormatCard from '../../components/FormatCard.astro';
 import Base from '../../layouts/Base.astro';
 import { BRAND_GUIDES, type BrandFormat, type Source } from '../../lib/brandGuides';
 import { BRANDS } from '../../lib/brands';
-
-const KIND_LABEL: Record<Source['kind'], string> = {
-  manufacturer: 'Manufacturer',
-  reference: 'Reference',
-  community: 'Community',
-  book: 'Book',
-};
-
-const KIND_STYLE: Record<Source['kind'], string> = {
-  manufacturer: 'bg-sage-faint text-sage dark:bg-sage-faint-dark dark:text-sage-dark-text',
-  reference: 'bg-ochre-faint text-ochre dark:bg-ochre-faint-dark dark:text-ochre-dark-text',
-  community: 'bg-paper-sunken text-ink-soft dark:bg-espresso-sunken dark:text-cream-soft',
-  book: 'bg-rust-faint text-rust dark:bg-amber-faint dark:text-amber',
-};
+import { KIND_LABEL, KIND_STYLE } from '../../lib/sourceKinds';
 
 export function getStaticPaths() {
   return BRANDS.map((b) => ({ params: { brand: b.slug } }));
@@ -83,11 +70,15 @@ const kindCounts: Record<Source['kind'], number> = {
   reference: 0,
   community: 0,
   book: 0,
+  field: 0,
 };
 for (const s of guide.sources) kindCounts[s.kind] += 1;
 const kindSummary = (Object.entries(kindCounts) as Array<[Source['kind'], number]>).filter(
   ([, n]) => n > 0,
 );
+
+// Rules resting on field evidence get a sentence in the sources footer.
+const hasFieldFormats = guide.formats.some((f) => f.sources?.some((s) => s.kind === 'field'));
 
 // Quick-pick table: primary formats first so the common cases come up.
 const quickPickFormats = guide.formats.slice().sort((a, b) => {
@@ -330,14 +321,21 @@ const breadcrumbJsonLd = {
         guide.sources.map((s) => (
           <li class="flex flex-col gap-1">
             <div class="flex flex-wrap items-center gap-2">
-              <a
-                href={s.url}
-                rel="noopener external"
-                class="font-medium text-ink underline underline-offset-2 hover:text-rust dark:text-cream dark:hover:text-amber"
+              {s.url ? (
+                <a
+                  href={s.url}
+                  rel="noopener external"
+                  class="font-medium text-ink underline underline-offset-2 hover:text-rust dark:text-cream dark:hover:text-amber"
+                >
+                  {s.label}
+                </a>
+              ) : (
+                <span class="font-medium text-ink dark:text-cream">{s.label}</span>
+              )}
+              <span
+                data-source-kind={s.kind}
+                class={`inline-block rounded px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide ${KIND_STYLE[s.kind]}`}
               >
-                {s.label}
-              </a>
-              <span class={`inline-block rounded px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide ${KIND_STYLE[s.kind]}`}>
                 {KIND_LABEL[s.kind]}
               </span>
             </div>
@@ -347,8 +345,16 @@ const breadcrumbJsonLd = {
       }
     </ul>
     <p class="mt-5 border-t border-paper-line pt-3 text-xs text-ink-faint dark:border-espresso-line dark:text-cream-faint">
-      Every format rule on this page traces back to at least one of the sources above. If you spot
-      an error or have an additional authoritative source, see the{' '}
+      Every format rule on this page traces back to at least one of the sources above, or to a
+      format-specific source on its card.
+      {hasFieldFormats && (
+        <>
+          Rules marked{' '}
+          <span class={`inline-block rounded px-1 py-px text-[10px] font-medium uppercase tracking-wide ${KIND_STYLE.field}`}>{KIND_LABEL.field}</span>{' '}
+          rest on serials read from real instruments and are capped at medium confidence.
+        </>
+      )}
+      If you spot an error or have an additional authoritative source, see the{' '}
       <a href="/methodology/" class="underline underline-offset-2 hover:text-rust dark:hover:text-amber">methodology</a>.
     </p>
   </section>

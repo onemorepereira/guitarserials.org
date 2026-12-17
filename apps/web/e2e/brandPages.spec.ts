@@ -41,6 +41,40 @@ test.describe('Brand pages', () => {
     await expect(page.getByText(/neck plate/i).first()).toBeVisible();
   });
 
+  test('PRS page shows the Field evidence badge on field-sourced cards', async ({ page }) => {
+    await page.goto('/brands/prs/');
+    const s2 = page.locator('#f-prs-s2');
+    await expect(s2).toBeVisible();
+    // Header badge, visible without opening the card's details.
+    await expect(s2.locator('[data-source-kind="field"]').first()).toHaveText('Field evidence');
+    await expect(s2.locator('[data-source-kind="field"]').first()).toBeVisible();
+    // The field source itself sits in the details, as text (no link).
+    await s2.locator('summary').click();
+    const fieldSource = s2.getByText(/Field evidence — PRS S2 headstock stamps/);
+    await expect(fieldSource).toBeVisible();
+    await expect(s2.getByRole('link', { name: /Field evidence — PRS S2/ })).toHaveCount(0);
+  });
+
+  test('methodology page has a Field evidence section', async ({ page }) => {
+    await page.goto('/methodology/');
+    await expect(page.getByRole('heading', { name: 'Field evidence' })).toBeVisible();
+  });
+
+  test('Yamaha page loads and decodes IML134213', async ({ page }) => {
+    await page.goto('/brands/yamaha/');
+    await expect(page.getByRole('heading', { level: 1, name: 'Yamaha' })).toBeVisible();
+    await expect(page.locator('form[data-hydrated="true"]')).toBeVisible();
+    await expect(page.getByTestId('brand-select')).toHaveValue('yamaha');
+    await page.getByTestId('serial-input').fill('IML134213');
+    await page.getByTestId('decode-submit').click();
+    await expect(page.getByTestId('result-match')).toBeVisible();
+    await expect(page.getByTestId('result-year')).toHaveText('2026');
+    await expect(page.getByTestId('result-tier')).toHaveText('high');
+    await expect(
+      page.getByRole('heading', { name: /where to find your serial/i }).first(),
+    ).toBeVisible();
+  });
+
   test('home page brand card links to the guide', async ({ page }) => {
     await page.goto('/');
     // Get the Gibson card — pick the first matching link with "Gibson" text

@@ -1,8 +1,16 @@
-export type SourceKind = 'manufacturer' | 'reference' | 'community' | 'book';
+/**
+ * Where a rule's support comes from. `field` is field evidence: serials read
+ * on photographed instruments rather than a published table. A rule whose
+ * only support is field evidence decodes at `medium` confidence at most, and
+ * its field source has no URL; the note gives the date and the instrument
+ * count (or "count not recorded").
+ */
+export type SourceKind = 'manufacturer' | 'reference' | 'community' | 'book' | 'field';
 
 export interface Source {
   label: string;
-  url: string;
+  /** Absent for `field` sources, which have no page to link to. */
+  url?: string;
   kind: SourceKind;
   /** One-line note about what this source covers. */
   note?: string;
@@ -77,9 +85,9 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
     id: 'gibson',
     slug: 'gibson',
     intro:
-      'Gibson has used at least a dozen distinct serialization schemes since 1902 — paper labels, interior-stamped factory order numbers with year letters, A-prefix hollowbody labels, 4-6 digit die-stamps, 8-digit YDDDYRRR, 9-digit YDDDYBRRR, and a simplified 9-digit YYNNNNNNN format. No single rule decodes them all. The decoder matches the format first, then decodes the year when the serial actually encodes one.',
+      'Gibson has used at least a dozen distinct serialization schemes since 1902 — paper labels, interior-stamped factory order numbers with year letters, A-prefix hollowbody labels, 4-6 digit die-stamps, 8-digit YDDDYRRR, the 1994-only 94 + 6 digits, 9-digit YDDDYBRRR, and a simplified 9-digit YYNNNNNNN format. No single rule decodes them all. The decoder matches the format first, then decodes the year when the serial actually encodes one.',
     eraPara:
-      'Era map: 1902-1947 paper labels (sequential). 1947-1961 A-prefix hollowbody labels (year from range table). 1952-1961 FON letter-prefix interior stamps (Q-Z = 1961-1952). 1961-1970 die-stamped 4-6 digit peghead (no "Made in USA", year ambiguous across reuse). 1970-1975 die-stamped 6-digit with "Made in USA" (still ambiguous). 1975-1977 8-digit decals (99=1975, 00=1976, 06=1977). 1977-2005 8-digit YDDDYRRR (year = pos 1+5, day-of-year = pos 2-4). 2005-2014 and mid-2019+ 9-digit YDDDYBRRR (+ batch digit). 2014-mid-2019 simplified YYNNNNNNN. Custom Shop, artist runs, Les Paul Classic, Centennial, and student-line FONs each have their own conventions.',
+      'Era map: 1902-1947 paper labels (sequential). 1947-1961 A-prefix hollowbody labels (year from range table). 1952-1961 FON letter-prefix interior stamps (Q-Z = 1961-1952). 1961-1970 die-stamped 4-6 digit peghead (no "Made in USA", year ambiguous across reuse). 1970-1975 die-stamped 6-digit with "Made in USA" (still ambiguous). 1975-1977 8-digit decals (99=1975, 00=1976, 06=1977). 1977-2005 8-digit YDDDYRRR (year = pos 1+5, day-of-year = pos 2-4); 1994 Nashville production used 94 + 6 digits instead. 2005-2014 and mid-2019+ 9-digit YDDDYBRRR (+ batch digit). 2014-mid-2019 simplified YYNNNNNNN. Memphis, carved tops and Bozeman acoustics kept 8-digit serials after 2005. Custom Shop, artist runs, Les Paul Classic, Memphis ES reissues, the 1981-1983 Heritage series and student-line FONs each have their own conventions.',
     sources: [
       {
         label: 'Gibson Serial Number Search',
@@ -104,15 +112,18 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
         gotchas: [
           'Day of year must be 001–366; values outside that range mean the number is not a Gibson 8-digit serial.',
           'Year 40 and above decodes to 19YY (legacy); years 00–39 decode to 20YY.',
+          'Gibson USA moved to 9 digits in July 2005. An 8-digit serial that decodes to a later year is accepted only from a factory that kept 8 digits: Memphis (sixth digit 7, through 2019), carved tops and Bozeman acoustics (named in the model hint). Anything else is usually a 9-digit serial with a digit missed, and the decoder returns no match.',
+          'Carved and arched tops (L-5, Super 400, Byrdland, Citation and similar) start with 2 instead of 0 from 2000; see the carved-top format.',
         ],
       },
       {
         id: 'gibson_yddd_ybrrr',
         name: '9-digit YDDDYBRRR (2005–2014, mid-2019+)',
         yearRange: '2005–2014, mid-2019+',
-        example: '821654501',
-        rule: 'Same year/day encoding as the 8-digit format (positions 1+5 = year, 2–4 = day of year), with a batch digit at position 6 and a 3-digit rank at 7–9.',
+        example: '106220123',
+        rule: 'Same year/day encoding as the 8-digit format (positions 1+5 = year, 2–4 = day of year), with a batch digit at position 6 and a 3-digit rank at 7–9. The year is always 20YY and must fall between 2005, when Gibson introduced the format, and the current year. Example 106220123 = day 062 of 2012 (March 2), batch 0, rank 123.',
         gotchas: [
+          'A 9-digit serial whose year digits read before 2005 or after the current year is not decoded as YDDDYBRRR (0.3.0 read 521770239 as 1957).',
           'Structurally overlaps the YYNNNNNNN simplified format for a small set of inputs; we emit both valid interpretations and pick the closer one when a listing year is provided.',
         ],
       },
@@ -147,6 +158,105 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
         gotchas: [
           'Serials between A-18751 and A-20000 were reserved / unused during the label-color transition.',
           'Only used on hollowbodies — solidbodies of this era used FON letter-prefix interior stamps or pre-1961 headstock stamps.',
+          'Modern labels reuse the A prefix. A0 + 4 digits reads as a Memphis ES reissue unless the listing is dated 1961 or earlier; A2–A5 + 4 digits on a listing from 1995 on is a Historic ES reissue; a 3-digit A-number on a Flying V, Explorer or Moderne is a Heritage-series batch number.',
+        ],
+      },
+      {
+        id: 'gibson_1994_centennial',
+        name: 'Centennial year 1994 (94 + 6 digits)',
+        yearRange: '1994',
+        example: '94006542',
+        rule: 'In 1994 only, Gibson Nashville numbered every instrument 94 followed by a 6-digit sequence, in place of the YDDDYRRR day-of-year layout. The year is always 1994; the six digits are a plain sequence with no date.',
+        gotchas: [
+          'Not the Centennial-series YYYY-MM numbers (a short anniversary run); those are a different format.',
+          'No YDDDYRRR serial can start with 94 (that would need day 4xx), so this rule never shadows another one. A listing year far from 1994 still drops the tier to review or rejected.',
+        ],
+        sources: [
+          {
+            label: 'Blue Book of Electric Guitars — Gibson serialization (reprint)',
+            url: 'https://gibson.jp/wp-content/uploads/2017/11/GibsonElectrics.pdf',
+            kind: 'book',
+            note: 'States that in 1994 every serial number started with 94 followed by six digits.',
+          },
+          {
+            label: 'The Vintage Guitar Info Guy — Gibson Dating',
+            url: 'https://www.guitarhq.com/gibson.html',
+            kind: 'reference',
+            note: '"In 1994 only, the Nashville Gibson factory numbered all instruments with a 94xxxxxx style number." Re-read 2026-12-16.',
+          },
+        ],
+      },
+      {
+        id: 'gibson_carved_top',
+        name: 'Carved-top 2DDDYRRR (2000+)',
+        yearRange: '2000+',
+        example: '21237001',
+        exampleYear: 2007,
+        exampleModelHint: 'Super 400',
+        rule: "Gibson's orange-label carved and arched tops (L-5, Super 400, Byrdland, Johnny Smith, Tal Farlow, Wes Montgomery, Citation, ES-295, Le Grande) keep the 8-digit YDDDYRRR layout, but from 2000 the first digit is 2 instead of 0. Positions 2–4 are the day of year and position 5 is the last digit of the year, so the year is 200Y or 202Y. Example 21237001 on a 2007 Super 400 = day 123 of 2007 (May 3).",
+        gotchas: [
+          'Only claimed when the model hint names a carved-top model. L-5S and L-4A are not carved tops.',
+          'A year after today is never picked. When both 200Y and 202Y are possible, the listing year chooses; without one the year is left unknown.',
+        ],
+        sources: [
+          {
+            label: 'Blue Book of Electric Guitars — Gibson serialization (reprint)',
+            url: 'https://gibson.jp/wp-content/uploads/2017/11/GibsonElectrics.pdf',
+            kind: 'book',
+            note: 'Documents the carved-top serials that start with 2 from 2000.',
+          },
+          {
+            label: "Joe's Vintage Guitars — How to read Gibson serial numbers",
+            url: 'https://www.joesvintageguitarsaz.com/how-to-read-gibson-serial-numbers/',
+            kind: 'reference',
+            note: 'Dealer guide covering the YDDDYRRR layout and its carved-top variant.',
+          },
+        ],
+      },
+      {
+        id: 'gibson_memphis_es',
+        name: 'Memphis ES reissue A0 + 4 digits',
+        yearRange: 'c. 2013–2019',
+        example: 'A05640',
+        exampleYear: 2015,
+        rule: 'Gibson Memphis ES-series reissues carry an A0 + 4-digit number on the F-hole label and certificate: one running sequence with no year in it. The decoder names the format and leaves the year to the listing or the certificate.',
+        gotchas: [
+          'On a listing dated 1961 or earlier the same label is a vintage A-series number (A-7179 is a real 1950s label), so the A-series table decodes it instead.',
+          'Known from Memphis certificates and checked listings, not a published table, so the result is capped at medium confidence.',
+        ],
+        sources: [
+          {
+            label: 'Field evidence — Memphis A0 labels and Heritage-series batch numbers',
+            kind: 'field',
+            note: '2026-11-23: 34 verified plus 3 review rows of A-prefix serials on Memphis certificates and curator-checked listings (reverb-scrapper docs/gibson-a-serials/handoff.md, c345d481).',
+          },
+        ],
+      },
+      {
+        id: 'gibson_heritage',
+        name: 'Heritage series batch letter + 3 digits (1981–1983)',
+        yearRange: '1981–1983',
+        example: 'A185',
+        exampleYear: 1981,
+        exampleModelHint: 'Flying V',
+        rule: 'The 1981–1983 Heritage series Flying V, Explorer and Moderne reissues are stamped with a batch letter (A–K) and a 3-digit number. The decoder names the format and leaves the year unknown: the letter is a batch, not a year.',
+        gotchas: [
+          'Only claimed when the model hint names a Flying V, Explorer or Moderne, and the listing year is missing or within 1980–1985. With such a hint outside that window, a 3-digit A-number decodes to nothing rather than a 1947 A-series label.',
+          'Letters A–K follow the Blue Book; the reverb-scrapper decoder accepts only A–H.',
+          'The Blue Book describes the stamp; how it reads on real instruments rests on field evidence, so the result is capped at medium confidence.',
+        ],
+        sources: [
+          {
+            label: 'Blue Book of Electric Guitars — Gibson serialization (reprint)',
+            url: 'https://gibson.jp/wp-content/uploads/2017/11/GibsonElectrics.pdf',
+            kind: 'book',
+            note: 'Describes the Heritage-series batch letters A–K with a 3-digit number.',
+          },
+          {
+            label: 'Field evidence — Memphis A0 labels and Heritage-series batch numbers',
+            kind: 'field',
+            note: '2026-11-23: 34 verified plus 3 review rows of A-prefix serials, including Heritage-series Flying V and Explorer stamps (reverb-scrapper docs/gibson-a-serials/handoff.md, c345d481).',
+          },
         ],
       },
       {
@@ -188,12 +298,27 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
         id: 'gibson_lp_classic_1989_1999',
         name: 'Les Paul Classic ink-stamped (1989–1999)',
         yearRange: '1989–1999',
-        example: '04759',
+        example: '59239',
         exampleYear: 1995,
         exampleModelHint: 'Les Paul Classic',
-        rule: 'Short-numeric (4–6 digit) serial ink-stamped on the back of the headstock on Les Paul Classic models of this era. The serial itself carries no year; dating uses the listing year as context.',
+        rule: 'Short-numeric (4–6 digit) serial ink-stamped on the back of the headstock on Les Paul Classic models of this era. The first digit is the last digit of the build year (0 = 1990 … 8 = 1998; 9 = 1999, or 1989 on a 1989 listing), the rest is a rank. Example 59239 = 1995.',
         gotchas: [
           'Only claimed when the model hint clearly denotes a Les Paul Classic. Rejects false positives like "SG Standard Classic White" (color) or "ES-175 Classic" (different instrument).',
+          'A 6-digit stamp can also read as the 2000–2014 YY layout; the listing year picks the closer reading, and without one the 2000–2014 reading wins.',
+          'The Blue Book names the stamp but not the year digit, which rests on field evidence, so this reading is capped at medium confidence.',
+        ],
+        sources: [
+          {
+            label: 'Blue Book of Electric Guitars — Gibson serialization (reprint)',
+            url: 'https://gibson.jp/wp-content/uploads/2017/11/GibsonElectrics.pdf',
+            kind: 'book',
+            note: 'Describes the Les Paul Classic ink-stamped serial that carries the reissue/build digit.',
+          },
+          {
+            label: 'Field evidence — Les Paul Classic year digit',
+            kind: 'field',
+            note: '2026-04-20: dated Les Paul Classic listings whose first digit matched the build year; count not recorded (reverb-scrapper 04ed25bb).',
+          },
         ],
       },
       {
@@ -233,7 +358,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
     id: 'gibson custom shop',
     slug: 'gibson-custom-shop',
     intro:
-      'Gibson Custom Shop (CS) has its own serial formats that diverge from Gibson USA. The CS label launched in 1993 and has produced a steady stream of Historic Reissue Les Pauls, Murphy Lab aged models, artist signature runs, and short-run collectibles. Each of these uses a distinct serial scheme.',
+      'Gibson Custom Shop (CS) has its own serial formats that diverge from Gibson USA. The CS label launched in 1993 and has produced a steady stream of Historic Reissue Les Pauls, Murphy Lab aged models, artist signature runs, and short-run collectibles. Each of these uses a distinct serial scheme. Some Custom Shop guitars carry a USA-style 8- or 9-digit serial; on this brand those decode with the Gibson USA rules (the reverb-scrapper audit found 66 such rows, 08a8d621).',
     sources: [
       {
         label: 'Gibson Serial Number Search',
@@ -263,7 +388,8 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
         exampleYear: 2001,
         rule: 'The first post-CS digit encodes the year within its decade (1 could mean 1991, 2001, 2011, or 2021). The closest valid year ≥ 1993 is chosen using the listing year as context.',
         gotchas: [
-          'Without a listing year, the year is reported as unknown rather than guessed — the site will note that 4 decades are plausible.',
+          'Without a listing year the decoder picks the most recent matching year that is not after today, which may be the wrong decade. Enter the listing year to choose the right one.',
+          'CS + 3–4 digits is an early layout that ended around 2001 (Blue Book). On a later listing, or with no listing year, the result is flagged review: it is most likely a longer serial with digits missed. Entering a listing year of 2001 or earlier resolves it.',
         ],
       },
       {
@@ -284,10 +410,86 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
         example: '991234',
         exampleYear: 1999,
         exampleModelHint: 'Les Paul Standard R9 Historic',
-        rule: 'Pure 5- or 6-digit sequential numbers on Historic Reissue / R-series / Murphy Lab Les Pauls. Format is MYRRR(R) where M is the model-year digit (0 = R0/1960, 4 = R4/1954, 7 = R7/1957, 8 = R8/1958, 9 = R9/1959) and Y is the last digit of the build year. When M matches a documented R-series model digit the decoder snaps Y to the closest CS production decade using the listing year (Custom Shop launched 1993). When M is not an R-series digit we match the format but leave year null (other CS historic lines use different first-digit conventions). Requires a listing year and a model hint (Reissue, R0/R4/R7/R8/R9, Historic, Murphy Lab, or Custom Shop) to claim.',
+        rule: 'Pure 5- or 6-digit sequential numbers on Historic Reissue / R-series / Murphy Lab Les Pauls (sometimes written with a leading R, e.g. R860062 = R8, 2016 build). Format is MYRRR(R) where M is the model-year digit (0 = R0/1960, 4 = R4/1954, 7 = R7/1957, 8 = R8/1958, 9 = R9/1959) and Y is the last digit of the build year. When M matches a documented R-series model digit the decoder snaps Y to the closest CS production decade using the listing year (Custom Shop launched 1993). When M is not an R-series digit we match the format but leave year null (other CS historic lines use different first-digit conventions). Requires a listing year and a model hint (Reissue, R0/R4/R7/R8/R9, Historic, Murphy Lab, or Custom Shop) to claim.',
         gotchas: [
           'The build year is decoded only when the first digit is 0/4/7/8/9 — other first digits match the format but leave year null.',
-          'The year-digit is ambiguous across decades. Without a listing year the decoder has no way to pick between 1999, 2009, 2019, and 2029 for R9 991234 — listing context is required.',
+          'The year-digit is ambiguous across decades. Without a listing year the decoder has no way to pick between 1999, 2009 and 2019 for R9 991234 — listing context is required. A decade after today is never picked.',
+          'The same shape is tried first as an early Custom Shop Y9NNN(N) serial and as an SG/Firebird/Les Paul Custom year-first serial; see those formats.',
+          'The R-prefixed form (R + model digit + year digit + 4–5 digit rank) is not stamped that way according to the published sources; it rests on field evidence and is capped at medium confidence. The bare form is not capped.',
+        ],
+        sources: [
+          {
+            label: 'Field evidence — R-prefixed Historic Reissue serials',
+            kind: 'field',
+            note: '2026-05-13: 17 verified rows of R + MYRRRR serials on Historic Reissue listings (reverb-scrapper 36af26e0).',
+          },
+        ],
+      },
+      {
+        id: 'gibson_cs_year_first',
+        name: 'Year-first Y0NNNN (SG, Firebird, Les Paul Custom)',
+        yearRange: '1993+',
+        example: '401115',
+        exampleYear: 2024,
+        exampleModelHint: 'SG Standard',
+        rule: "On Custom Shop SG, Firebird and Les Paul Custom models, a 6-digit serial starting with 1–6 followed by 0 puts the build year's last digit first, then a 4-digit rank: 401115 on a 2024 SG = 2024. The decade comes from the listing year; a year at or after the listing year is preferred to one before it, since listings often give the first year of a range (2019 – Present).",
+        gotchas: [
+          "'54 and '57 Les Paul Customs keep the reissue digit first (Historic layout), and ES models never qualify.",
+          'When the chosen year is more than 5 years from the listing year the result is flagged review, since the decade is a guess.',
+          "The published layouts (Blue Book YYNNNM; gibson.app and Joe's YRRRRM) are related but neither states Y0NNNN, so this rule rests on field evidence and is capped at medium confidence.",
+        ],
+        sources: [
+          {
+            label: 'Field evidence — Custom Shop year-first serials',
+            kind: 'field',
+            note: '2026-11-23: dated SG, Firebird and Les Paul Custom listings whose first digit matched the build year; count not recorded (reverb-scrapper d4e8062e).',
+          },
+        ],
+      },
+      {
+        id: 'gibson_cs_y9',
+        name: 'Early Custom Shop Y9NNN(N) (1995–1998)',
+        yearRange: '1995–1998',
+        example: '59123',
+        exampleYear: 1995,
+        exampleModelHint: 'Les Paul Custom',
+        rule: 'Early Custom Shop serials of 5 or 6 digits whose first digit is the year (5–8 = 1995–1998) and whose second digit is always 9. Example 59123 on a 1995 listing = 1995.',
+        gotchas: [
+          'Needs a listing year within one year of 199Y, and no reissue, R-number, Historic or Murphy Lab wording in the model hint. On a Les Paul Classic the listing year only has to be missing or no later than 2000.',
+          'An R7 or R8 reissue built in a year ending in 9 has the same shape (79xxx, 89xxx); when the listing year is closer to that reading, the Historic reading wins.',
+          'Only one published source (the Blue Book) describes it, so the result is capped at medium confidence.',
+        ],
+        sources: [
+          {
+            label: 'Blue Book of Electric Guitars — Gibson serialization (reprint)',
+            url: 'https://gibson.jp/wp-content/uploads/2017/11/GibsonElectrics.pdf',
+            kind: 'book',
+            note: 'Describes early Custom Shop serials with the year digit first and a 9 second.',
+          },
+          {
+            label: 'Field evidence — early Custom Shop Y9 serials',
+            kind: 'field',
+            note: '2026-11-22: dated 1995–1998 Custom Shop listings; count not recorded (reverb-scrapper 6face66b).',
+          },
+        ],
+      },
+      {
+        id: 'gibson_cs_g0',
+        name: "G0 Guitar Center '60 Les Paul run",
+        yearRange: '2002+',
+        example: 'G051234',
+        exampleYear: 2005,
+        rule: "G0 + the build year's last digit + a 3–4 digit rank, used on a Guitar Center-exclusive '60 Les Paul run in the 2000s. The decade comes from the listing year, never before 2002. Example G051234 on a 2005 listing = 2005.",
+        gotchas: [
+          'Claimed on the Gibson Custom Shop brand, or with a Historic/Reissue model hint. Without a listing year the year is left unknown.',
+          'Known from production serials and dealer listings, not a published table, so the result is capped at medium confidence.',
+        ],
+        sources: [
+          {
+            label: 'Field evidence — G0 serials',
+            kind: 'field',
+            note: '2026-12-13: 25 G0 serials in a production sweep of 49,783 serials, plus dealer listings (reverb-scrapper babe9797).',
+          },
         ],
       },
       {
@@ -302,17 +504,42 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
         name: 'Artist / limited-edition runs',
         yearRange: 'Any',
         example: 'JP1234',
-        rule: 'Each signature or limited run issues its own letter prefix followed by a sequential rank. Recognized prefixes include JP/JPP (Jimmy Page), AFD (Appetite For Destruction), ACE (Ace Frehley), ANACONDA (Slash), JCW (Jerry Cantrell Wylde), JOEB (Joe Bonamassa), PT (Pete Townshend), RG (Robot Guitar), SL / SLASH58V (Slash), and others.',
+        rule: 'Each signature or limited run issues its own letter prefix followed by a sequential rank. Recognized prefixes include JP/JPP (Jimmy Page), AFD (Appetite For Destruction), ACE (Ace Frehley), ANACONDA (Slash), JCW (Jerry Cantrell Wylde), JOEB (Joe Bonamassa), PT (Pete Townshend), RG (Robot Guitar), SL / SLASH58V (Slash), and others. Newer sigils seen on instruments: ZW, PROTO, GCJR, GLJR, ACEFRE, JOEBON, CME, KH, EC, JWFB, LENNON and SLASH.',
         gotchas: [
-          'The year is not encoded in any of these — the prefix alone is definitive, so we mark confidence as high regardless of listing year.',
+          'The year is not encoded in any of these. For the long-established prefixes with a 2–5 digit rank, the prefix alone is definitive, so confidence stays high regardless of listing year.',
+          'The newer sigils, and any sigil with a 6-digit rank, rest on field evidence, so they are capped at medium confidence.',
+        ],
+        sources: [
+          {
+            label: 'Field evidence — newer artist sigils',
+            kind: 'field',
+            note: '2026-05-13 and 2026-05-23: about 40 verified rows across the newer sigils (reverb-scrapper 36af26e0, 4dc0284a).',
+          },
         ],
       },
       {
         id: 'gibson_cs_es_reissue',
-        name: 'ES F-hole label (A8/A9 prefix)',
-        yearRange: 'Any',
+        name: 'ES F-hole label (A2–A5, A8/A9 prefix)',
+        yearRange: 'Any (A2–A5: 1995+)',
         example: 'A80001',
-        rule: "A followed by 8 or 9, then 4–5 digits. The 8 or 9 identifies the reissue model year (A8 = '58, A9 = '59); the following digits are year + rank, but the label does not reliably encode current production year.",
+        rule: "A followed by a model digit, then 4–5 digits. A8 / A9 identify the reissue model year ('58, '59). On Historic ES reissues from 1995 on, A2–A5 + 4 digits name the model (2 = ES-295, 3 = '63 ES-335, 4 = ES-330, 5 = ES-345). The following digits are year + rank, but the label does not reliably encode the production year.",
+        gotchas: [
+          'A2–A5 numbers are also vintage A-series labels, so they read as a reissue only on a listing dated 1995 or later; otherwise the A-series table decodes them.',
+        ],
+        sources: [
+          {
+            label: 'Blue Book of Electric Guitars — Gibson serialization (reprint)',
+            url: 'https://gibson.jp/wp-content/uploads/2017/11/GibsonElectrics.pdf',
+            kind: 'book',
+            note: 'Lists the Historic ES model digits (2 = ES-295 … 5 = ES-345).',
+          },
+          {
+            label: 'The Music Zoo — Gibson and Epiphone serial number guide',
+            url: 'https://www.themusiczoo.com/blogs/news/gibson-and-epiphone-guitars-serial-number-guide',
+            kind: 'reference',
+            note: 'Dealer guide covering the A-prefixed Historic ES reissue labels.',
+          },
+        ],
       },
       {
         id: 'gibson_cs_murphy_lab',
@@ -464,7 +691,63 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
         name: 'MIJ vintage reissue (Crafted in Japan)',
         yearRange: '1997–2015',
         example: 'S025075',
+        exampleYear: 2008,
+        exampleModelHint: 'ST62-US Stratocaster',
         rule: 'Fender Japan reissues from 1997–2015 reuse the USA vintage-style S/E decade prefixes (e.g. S025075 on a 2008 ST62-US Stratocaster) but do NOT encode the year. Detected via MIJ markers in the model context (MIJ, "Crafted in Japan", "Made in Japan", "Fender Japan"), MIJ model codes (ST62, TL52, JG65, JM62, JB62, PB57, …), or post-1997 vintage-reissue context (AVRI / "Vintage Reissue"). Year inferred from the listing.',
+      },
+      {
+        id: 'fender_icf',
+        name: 'ICF-prefix (Indonesia)',
+        yearRange: '2009+',
+        example: 'ICF21123456',
+        rule: 'ICF + 8 digits on Fender-branded instruments made in Indonesia; the prefix was added in mid-2009 and overlapped IC until 2011. The first two digits are the 2-digit year, the remaining six a sequence. Example ICF21123456 = 2021.',
+        gotchas: [
+          'The year is decoded only when the leading pair is 08–29; outside that window the format matches with the year left unknown.',
+        ],
+        sources: [
+          {
+            label: 'Vintage & Rare — Serial number identification and decoding',
+            url: 'https://www.vintageandrare.com/library/serial-number-identification-and-decoding',
+            kind: 'reference',
+            note: 'Fender-branded Indonesian serials are IC or ICF followed by 8 digits, the first 2 giving the year; ICF was added in mid-2009.',
+          },
+          {
+            label: 'Fender Guitars Decoder — Squier serial numbers',
+            url: 'https://fenderguitars-decoder.com/squier',
+            kind: 'reference',
+            note: 'IC and ICF serials: the two digits after the letters are the year.',
+          },
+        ],
+      },
+      {
+        id: 'fender_le_limited_edition',
+        name: 'LE-prefix (Limited Edition runs)',
+        yearRange: 'Varies',
+        example: 'LE01234',
+        rule: 'LE + 4–6 digits on limited-edition runs. The number is a rank within the run, not a date code, so the decoder names the format and leaves the year unknown.',
+        gotchas: [
+          'The published sources describe one specific 1994 LE run (blonde Jazzmaster and Jaguar with gold hardware). Applying LE to every limited edition rests on field evidence, so the result is capped at medium confidence.',
+          'Matched before the E decade prefix, so LE serials are not read as 1980s USA.',
+        ],
+        sources: [
+          {
+            label: 'The Music Zoo — Fender instruments serial number dating guide',
+            url: 'https://www.themusiczoo.com/blogs/news/fender-instruments-serial-number-dating-guide',
+            kind: 'reference',
+            note: 'Lists LE(XXXXXX) for the 1994 blonde Jazzmaster and Jaguar guitars with gold hardware.',
+          },
+          {
+            label: 'Vintage & Rare — Serial number identification and decoding',
+            url: 'https://www.vintageandrare.com/library/serial-number-identification-and-decoding',
+            kind: 'reference',
+            note: 'LE covers the 1994 blonde Jazzmaster and Jaguar sets "and later special runs"; no year rule.',
+          },
+          {
+            label: 'Field evidence — LE serials',
+            kind: 'field',
+            note: '2026-05-13: 8+ verified rows of LE serials on later limited-edition listings (reverb-scrapper 36af26e0).',
+          },
+        ],
       },
       {
         id: 'fender_avri_v_prefix',
@@ -619,7 +902,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
     id: 'prs',
     slug: 'prs',
     intro:
-      "Paul Reed Smith's serial numbering splits by production origin. Core and S2 are made in Stevensville, Maryland; CE is the older Stevensville economy line; SE is imported (historically Korea, now Indonesia). Most modern PRS formats encode the year somewhere in the digits.",
+      "Paul Reed Smith's serial numbering splits by production origin. Core and S2 are made in Stevensville, Maryland; CE is the older Stevensville economy line; SE is imported (historically Korea, now Indonesia and China). Most modern PRS formats encode the year somewhere in the digits. PRS's published tables end in 2024; later S2 and Core years come from serials read on dated instruments and are shown at medium confidence.",
     sources: [
       {
         label: 'PRS — Year Identification (official)',
@@ -645,6 +928,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
         gotchas: [
           "If the sequential doesn't fall in a documented set-neck range, the matcher returns year null; listing-year context drives the confidence tier via the three-tier rule.",
           'The same single-digit prefixes can mean different model lines ("7" = CE 1988–1997; "8" = Swamp Ash; "5" = EG; "4"/"9" = bass). The decoder tries set-neck Core first and falls back to the model-specific range tables only when a model hint indicates a CE / Swamp Ash / EG / bass instrument.',
+          'A 6-digit serial starting 1–4 can also be a 2020s Core sequence with its year prefix missing (see the 6-digit Core format). With a listing year, the closer reading wins. Without one, the published 1990s/2000s reading is shown first at review, with the 2020s reading listed as a second candidate; entering the listing year resolves it.',
         ],
       },
       {
@@ -652,17 +936,71 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
         name: 'Core / CE 2008+ two-digit year',
         yearRange: '2008+',
         example: '08123456',
-        rule: 'The first two digits are the last two digits of the year (08, 09, 10–29). The remaining four-to-six are sequential. PRS switched to the two-digit convention in 2008 to eliminate decade ambiguity.',
+        rule: 'The first two digits are the last two digits of the year (08, 09, 10–29). The remaining six are the set-neck sequence (every sequence since 2008 has six digits). PRS switched to the two-digit convention in 2008 to eliminate decade ambiguity.',
+      },
+      {
+        id: 'prs_core_7digit',
+        name: 'Core YY + 7-digit sequence (2017+)',
+        yearRange: '2017+',
+        example: '250418292',
+        exampleYear: 2025,
+        rule: 'A 2-digit year (17–29), then the set-neck sequence written with a leading 0 (0NNNNNN). With the year prefix the year is read from it: 25 0418292 = 2025. A bare 0[2-5]NNNNN sequence takes its year from the set-neck table, using the field-evidence rows past 2024.',
+        gotchas: [
+          'The bare 7-digit form rests on field evidence (sequences seen run 0265000–0438000) and is capped at medium confidence; the YY form is not capped.',
+          'Not claimed on an SE model hint.',
+        ],
+        sources: [
+          {
+            label: 'Field evidence — PRS Core headstock stamps',
+            kind: 'field',
+            note: '2026-11-22, rescanned 2026-12-05: 151 then 177 agreed "YY 0DDDDDD" headstock stamps read on Reverb listing photos (reverb-scrapper docs/research/prs-core-serial-years.md, docs/prs-core-6digit-serials/).',
+          },
+        ],
+      },
+      {
+        id: 'prs_core_6digit',
+        name: 'Core 6-digit sequence without its year prefix',
+        yearRange: '2008+',
+        example: '418292',
+        exampleYear: 2025,
+        rule: "A bare 6-digit number starting 1–4 is a set-neck Core sequence whose 2-digit year prefix wasn't captured. The year comes from the set-neck table: PRS's published rows through 2024, then field-evidence rows for the 2023 gap, 2025 (to 420775) and 2026 (to 439118). Example 418292 on a 2025 listing = 2025.",
+        gotchas: [
+          'The same string can be a pre-2008 single-digit-year serial (418292 also reads as 1994). With a listing year the closer reading wins; without one the published pre-2008 reading is shown first at review, and this reading is listed as a second candidate. Enter the listing year to resolve it.',
+          'Sequences past the last field row (439118) get no year from this reading; with no listing year, the pre-2008 reading stands alone when it fits.',
+          'Field-evidence based, so capped at medium confidence. Not claimed on SE or bass model hints.',
+        ],
+        sources: [
+          {
+            label: 'PRS — Year Identification (official)',
+            url: 'https://support.prsguitars.com/hc/en-us/articles/4408314427547-Year-Identification',
+            kind: 'manufacturer',
+            note: 'Published set-neck sequence ranges through 2024.',
+          },
+          {
+            label: 'Field evidence — PRS Core headstock stamps',
+            kind: 'field',
+            note: '2026-11-22, rescanned 2026-12-05: 151 then 177 agreed "YY 0DDDDDD" headstock stamps read on Reverb listing photos fix the 2023 gap, 2025 and 2026 rows (reverb-scrapper docs/research/prs-core-serial-years.md, docs/prs-core-6digit-serials/).',
+          },
+        ],
       },
       {
         id: 'prs_s2',
-        name: 'S2 Series (2013–2024)',
-        yearRange: '2013–2024',
+        name: 'S2 Series (2013–2026)',
+        yearRange: '2013–2026',
         example: 'S2050000',
         exampleYear: 2021,
-        rule: "S2 followed by 6–7 digits. The sequence is cumulative across years; PRS's official support article publishes per-year range boundaries for every year 2013–2024. The decoder ships the full table and returns the year whose range contains the sequential.",
+        rule: "S2 followed by 6–7 digits. The sequence is cumulative across years; PRS's official support article publishes per-year range boundaries for 2013–2024, and the decoder returns the year whose range contains the sequential. The gap PRS leaves between 2023 and 2024 (S2067489–S2071819), the end of 2024, 2025 (to S2086798) and 2026 (to S2090686) come from field evidence.",
         gotchas: [
-          "Two published quirks: the 2019/2020 boundary both read 2043719 in PRS's source (first-match-wins returns 2019); there's a gap from S2067489 to S2071819 between 2023 and 2024 where the decoder honestly returns year null rather than extrapolate.",
+          "A published quirk: the 2019/2020 boundary both read 2043719 in PRS's source (first-match-wins returns 2019).",
+          'Years from the field-evidence rows are capped at medium confidence; years from the published table stay high. Sequences past S2090686 match with the year left unknown.',
+          'An S2 serial on an SE model hint is refused: SE and S2 use separate serial schemes, so an SE never carries one.',
+        ],
+        sources: [
+          {
+            label: 'Field evidence — PRS S2 headstock stamps',
+            kind: 'field',
+            note: '2026-11-22, rescanned 2026-12-05: 825 agreed "YY S2DDDDDD" S2 headstock stamps read on Reverb listing photos (reverb-scrapper docs/research/prs-s2-serial-years.md).',
+          },
         ],
       },
       {
@@ -727,6 +1065,27 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
         rule: 'CTI + single letter + 4–6 digits. The letter encodes the year: A = 2018, B = 2019, C = 2020, etc.',
       },
       {
+        id: 'prs_ctc',
+        name: 'CTC — SE China (2017+)',
+        yearRange: '2017+',
+        example: 'CTCF12345',
+        rule: "CTC + single letter + 4–6 digits on SE guitars from Cor-Tek's Dalian, China factory (SE acoustics, and some SE hollowbodies). The letter encodes the year, one year earlier than CTI: A = 2017, B = 2018, …, F = 2022.",
+        sources: [
+          {
+            label: 'Guitarinsite — PRS serial numbers',
+            url: 'https://guitarinsite.nl/serienummers-prs_eng/',
+            kind: 'reference',
+            note: 'SE Acoustic serials begin with CTC, followed by a letter that identifies the year (CTCA = 2017 through CTCG = 2023).',
+          },
+          {
+            label: 'PRS — Year Identification (official)',
+            url: 'https://support.prsguitars.com/hc/en-us/articles/4408314427547-Year-Identification',
+            kind: 'manufacturer',
+            note: "PRS's year-identification article, cited for the SE letter-year prefixes.",
+          },
+        ],
+      },
+      {
         id: 'prs_ia',
         name: 'IA–IE — SE Indonesia (2014–2018)',
         yearRange: '2014–2018',
@@ -776,7 +1135,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
     id: 'heritage',
     slug: 'heritage',
     intro:
-      'Heritage Guitars has been building in the former Gibson Kalamazoo factory since 1985. Their standard serial scheme uses a leading letter (B = 1985) that increments through the alphabet, with a post-2009 switch to a double-letter format. A number of bare 6-digit Kalamazoo-stamped instruments exist and are not documented in any official decoder — we recognize the format but leave the year unknown.',
+      'Heritage Guitars has been building in the former Gibson Kalamazoo factory since 1985. Their standard serial scheme uses a leading letter (B = 1985) that increments through the alphabet to Z (2009), with a 2010 switch to a double-letter format. A number of bare 6-digit Kalamazoo-stamped instruments exist and are not documented in any official decoder — we recognize the format but leave the year unknown.',
     sources: [
       {
         label: 'Heritage Guitars — Date Your Heritage',
@@ -794,12 +1153,26 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
     formats: [
       {
         id: 'heritage_single',
-        name: 'Single-letter (B–Y)',
-        yearRange: '1985–2008',
+        name: 'Single-letter (B–Z)',
+        yearRange: '1985–2009',
         example: 'H12345',
-        rule: 'Single letter B–Y followed by 5 digits. B = 1985, C = 1986, …, Y = 2008. Heritage skipped Z entirely — 2009 instruments used the 1YYXXXX standard-collection format, and the double-letter system picked up at AA = 2010.',
+        rule: 'Single letter B–Z followed by 5 digits. B = 1985, C = 1986, …, Y = 2008, Z = 2009. The double-letter system picked up at AA = 2010.',
         gotchas: [
-          'Earlier drafts of this decoder mapped Z = 2009. Heritage\'s official "Date Your Heritage" dropdown jumps directly from Y (2008) to AA (2010), so Z = 2009 was never a real mapping.',
+          'Version 0.3.0 of the decoder skipped Z. Heritage\'s "Date Your Heritage" letter list does include Z between Y and AA, and the Heritage Owners Club chart gives Z = 2009, so Z12345 now decodes to 2009.',
+        ],
+        sources: [
+          {
+            label: 'Heritage Guitars — Date Your Heritage',
+            url: 'https://heritageguitars.com/pages/date-your-heritage',
+            kind: 'manufacturer',
+            note: "Heritage's letter list for hand-written serials runs B … X, Y, Z, AA … AP.",
+          },
+          {
+            label: 'Heritage Owners Club — Updated Heritage serial number decoding chart',
+            url: 'https://www.heritageownersclub.com/forums/topic/36349-updated-heritage-serial-number-decoding-chart/',
+            kind: 'community',
+            note: 'Chart rows read Y = 2008, Z = 2009, AA = 2010.',
+          },
         ],
       },
       {
@@ -946,6 +1319,15 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
         gotchas: [
           'Earlier decoders assumed a 2-digit year in all F-prefix cases, producing nonsense decodes like F320327 → 2032 for a 1993 instrument. The length-branch fix is authoritative per Fujigen production records.',
           'F + 8 digits is not a documented Fujigen format; previously accepted here, now rejected. If you have a confirmed 8-digit F-prefix Ibanez, please open an issue with the instrument details.',
+          'F + 6 digits ended in 1996. On a model line that started later (Prestige, Genesis, AZ/AZS, PIA, RGA, RGD, and signature models from 2014 on, named in the model hint), F + 6 is an F + 7 serial with its last digit hidden, so the decoder returns no match instead of a 1987–1996 year.',
+        ],
+        sources: [
+          {
+            label: 'Guitarinsite — Ibanez serial number lookup',
+            url: 'https://guitarinsite.nl/ibanez-serial-number-lookup/',
+            kind: 'reference',
+            note: 'Fujigen F + 6 digits (single year digit) ran to 1996; F + 7 digits (two year digits) from 1997.',
+          },
         ],
       },
       {
@@ -975,7 +1357,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
         name: 'C-prefix Korea (Cort)',
         yearRange: 'Varies',
         example: 'C1234567',
-        rule: 'C followed by 6–8 digits. Cort-factory Korea production. Year encoding varies by era; we match the format but leave the year undecoded.',
+        rule: 'C followed by 6–8 digits. Cort-factory Korea production. C + YY + MM + 4 digits (8 digits) and C + Y + MM + 4 digits (7 digits, 1990s) decode the year and month when the month is 01–12; any other C + 6–8 digit serial matches with the year left unknown.',
       },
       {
         id: 'ibanez_indonesia_cort',
@@ -997,9 +1379,9 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
       {
         id: 'ibanez_korea_world',
         name: 'W-prefix Korea (World Musical Instrument Co.)',
-        yearRange: 'Varies',
-        example: 'W02Y12345',
-        rule: 'W + YY + M + RRRR (up to 8 digits after W). YY is the 2-digit year, M is the month (1-9 = Jan-Sep, X = Oct, Y = Nov, Z = Dec). Example W02Y12345 = November 2002.',
+        yearRange: '1999–2008',
+        example: 'WY21234',
+        rule: 'W + month + year digit + 4-digit sequence (7 characters). The month is 1–9 for January–September, X = October, Y = November, Z = December. The year digit is 9 = 1999 or 0–8 = 2000–2008. Example WY21234 = November 2002, #1234.',
       },
       {
         id: 'ibanez_indonesia_samick',
@@ -1070,6 +1452,17 @@ BRAND_GUIDES.gretsch = {
       yearRange: '2003+',
       example: 'JT07115922',
       rule: 'Two-letter factory code + 2-digit year + 2-digit month + 4-digit sequence. Factory codes: JT = Japan Terada (most common), JD = Japan Dyna Gakki, JF = Japan Fuji-Gen Gakki, KP = Korea Peerless, KS = Korea Samick/SPG, CY = China Yako, CS = USA Custom Shop. Example JT07115922 = Japan Terada, November 2007, #5922.',
+      gotchas: [
+        'JT serials with month 00 (e.g. JT25000004) are pre-allocated or special-batch numbers: the year decodes, the month stays unknown. This rests on field evidence, so those decodes are capped at medium confidence. A JT month of 13 or more is not a Gretsch serial.',
+        'Other modern factory codes (JD, KP, KS, KY, IS, CY, CYG, CYK, US, VS) followed by 6–10 digits that do not carry a valid YYMM (for example KS12345678) match the format with the year left unknown.',
+      ],
+      sources: [
+        {
+          label: 'Field evidence — JT month 00',
+          kind: 'field',
+          note: '2026-05-24: 7 verified rows of JT serials with month 00, e.g. a Falcon Center Block and a Broadkaster (reverb-scrapper 66170f30).',
+        },
+      ],
     },
     {
       id: 'gretsch_date_coded_1966_1972',
@@ -1079,7 +1472,7 @@ BRAND_GUIDES.gretsch = {
       exampleYear: 1968,
       rule: 'First digit(s) are the numerical month (1-12), next digit is the last digit of the year (7, 8, 9 for 1967–1969 and 0, 1, 2 for 1970–1972), remaining digits are the production rank. Example 118145 = November (11) 1968 (8), #145.',
       gotchas: [
-        "Baldwin-era Gretsch guitars from the 1972-1981 window use hyphenated serials (e.g. '2-365') that we don't decode — those predate the modern codes and postdate the date-coded era.",
+        "Baldwin-era Gretsch guitars from the 1972-1981 window use hyphenated serials (e.g. '2-365') that we don't decode — those predate the modern codes and postdate the date-coded era. A plain 4–6 digit number on a pre-1981 listing that no dated rule fits is claimed as pre-1981 with no year.",
         'Without a listing year near 1966-1972, we require the year-digit to be in the valid 0-2/6-9 range and plausibility-check the resulting year.',
       ],
     },
@@ -1092,6 +1485,18 @@ BRAND_GUIDES.gretsch = {
       gotchas: [
         'Pre-1939 Gretsch instruments often have no serial number at all — dating those requires feature-based analysis (pickups, hardware, binding).',
         "Five-digit serials from this era overlap with the 1966-1972 date-coded format on the first character; the matcher tries the date-coded interpretation first and falls back to pre-1966 sequential when the year/month digits aren't valid.",
+        'Not claimed on a listing dated after 1966, where a pre-1966 reading would contradict the listing: 1967–1980 falls to the pre-1981 format, later listings to no match.',
+      ],
+    },
+    {
+      id: 'gretsch_pre1981',
+      name: 'Pre-1981 numeric (no year)',
+      yearRange: 'Before 1981',
+      example: '254133',
+      exampleYear: 1976,
+      rule: 'A plain 4–6 digit number on a guitar whose listing year is before 1981 (the pre-Baldwin and Baldwin eras), when neither the 1966–1972 date code nor the pre-1966 sequence fits. The decoder names the era and leaves the year unknown.',
+      gotchas: [
+        'Needs a listing year before 1981. The 1966–1972 and pre-1966 rules keep precedence, so in practice this catches 6-digit serials they reject.',
       ],
     },
   ],
@@ -1278,8 +1683,8 @@ BRAND_GUIDES.jackson = {
       id: 'jackson_mii_india',
       name: 'Made-in-India (JS20-series, 8-digit)',
       yearRange: '1996+',
-      example: '19000123',
-      rule: 'Eight plain digits. The first two digits are the 2-digit year. Used on Jackson JS-series instruments made in India (Chushin Gakki / Harmony). Plausibility gate: leading pair 96–99 (1996–1999) or 00–15 (2000–2015).',
+      example: '12000123',
+      rule: 'Eight plain digits. The first two digits are the 2-digit year. Used on Jackson JS-series instruments made in India (Chushin Gakki / Harmony). Plausibility gate: leading pair 96–99 (1996–1999) or 00–15 (2000–2015). Example 12000123 = 2012.',
     },
   ],
   findSerial: {
@@ -1537,15 +1942,15 @@ BRAND_GUIDES.squier = {
       id: 'squier_usa_e',
       name: 'E — USA (1980s)',
       yearRange: '1982–1989',
-      example: 'E4123456',
-      rule: 'E + single-digit year + 4-5 sequential. Early Squier USA production.',
+      example: 'E412345',
+      rule: 'E + single-digit year + 4-5 sequential. Early Squier USA production. Example E412345 = 1984.',
     },
     {
       id: 'squier_usa_n',
       name: 'N — USA (1990s)',
       yearRange: '1990s',
-      example: 'N4123456',
-      rule: 'N + single-digit year + 4-5 sequential.',
+      example: 'N412345',
+      rule: 'N + single-digit year + 4-5 sequential. Example N412345 = 1994.',
     },
   ],
   findSerial: {
@@ -1923,6 +2328,84 @@ BRAND_GUIDES['music man'] = {
   },
 };
 
+BRAND_GUIDES.yamaha = {
+  id: 'yamaha',
+  slug: 'yamaha',
+  intro:
+    'Yamaha has built guitars in Japan since 1966, and later in Taiwan, Indonesia and China. Since 2001 most Yamaha serials start with three letters: two for the last two digits of the year (Q = 0, H = 1, I = 2, … P = 9) and one for the month (H–P = January–September, X = October, Y = November, Z = December). The decoder covers these 2001+ formats; older numeric date codes and Custom Shop letter codes are not decoded yet.',
+  sources: [
+    {
+      label: 'Guitarinsite — Yamaha serial numbers',
+      url: 'https://guitarinsite.nl/serienummers-yamaha_eng/',
+      kind: 'reference',
+      note: 'Documents the 2001+ Japan seven-character and Indonesia nine-character formats, the year letters (H = 1 … P = 9, Q = 0) and the month letters (H–P, then X/Y/Z), with worked examples.',
+    },
+    {
+      label: 'My Cool Guitars — Yamaha guitar serial numbers: dating your guitar',
+      url: 'https://mycoolguitars.com/mij/yamaha-guitars/yamaha-guitar-serial-numbers-dating-your-guitar/',
+      kind: 'reference',
+      note: 'Independent reference with the same letter codes, X/Y/Z for October–December, and examples for Indonesia (QIM180013) and Japan (QIL123A).',
+    },
+    {
+      label: 'Owning a Fender — Yamaha serial number lookup',
+      url: 'https://owningafender.com/yamaha/serial-number-lookup',
+      kind: 'reference',
+      note: 'Confirms the H–Q year letters and covers where the serial sits by factory; its month-letter table differs (see the Indonesia format).',
+    },
+  ],
+  formats: [
+    {
+      id: 'yamaha_indonesia',
+      name: 'Three letters + day + unit (Indonesia, 2001+)',
+      yearRange: '2001+',
+      example: 'HPI170112',
+      rule: 'Nine characters: two year letters, a month letter, a 2-digit day of the month and a 4-digit unit number. Year letters: Q = 0, H = 1, I = 2, J = 3, K = 4, L = 5, M = 6, N = 7, O = 8, P = 9. Month letters: H = January … P = September, X = October, Y = November, Z = December. Example HPI170112 = February 17, 2019, unit 112.',
+      gotchas: [
+        "Yamaha's Taiwan factory used the same three-letter + six-digit layout from 2001, so this format can also be a Taiwan-built guitar; the date reads the same.",
+        'Typing 1 for I, or 0 for O in the month letter, is tolerated: the decoder restores the letters before reading them.',
+        'Owning a Fender lists the month letters as H–S; Guitarinsite and My Cool Guitars both give X, Y, Z for October–December, which the decoder follows.',
+      ],
+    },
+    {
+      id: 'yamaha_japan',
+      name: 'Three letters + unit + code (Japan, 2001+)',
+      yearRange: '2001+',
+      example: 'QPX021B',
+      rule: 'Seven characters: two year letters, a month letter, a 3-digit unit number and a final letter (a factory or internal code such as A, B, E, F, I or S). The letters read as in the Indonesian format. Example QPX021B = October 2009, unit 21.',
+      gotchas: [
+        'The serial gives the year and month but no day.',
+        'The final letter is not decoded.',
+      ],
+    },
+  ],
+  findSerial: {
+    intro:
+      'Most Yamaha guitars carry the serial on the back of the headstock. Acoustics and some imports use a label or a stamp inside the body instead.',
+    locations: [
+      {
+        place: 'Back of headstock',
+        description:
+          'Standard location on the vast majority of Yamaha electric and acoustic guitars.',
+      },
+      {
+        place: 'Label inside the soundhole (acoustics)',
+        description:
+          'Acoustic models often carry the serial on a label visible through the soundhole.',
+      },
+      {
+        place: 'Neck block inside the body (China and Indonesia builds)',
+        description:
+          'Guitars built in China and Indonesia often have the serial stamped on the neck block, seen through the soundhole.',
+      },
+      {
+        place: 'Neck heel (older Japanese models)',
+        description:
+          'Some older Japanese Yamahas have a date code or serial stamped on the neck heel.',
+      },
+    ],
+  },
+};
+
 /**
  * Organizational metadata layered on top of the format definitions above.
  * Keeping it here rather than inline on every format means we can re-read
@@ -1943,6 +2426,10 @@ const FORMAT_META: Record<string, { era?: string; primary?: boolean }> = {
   gibson_yddd_ybrrr: { era: 'Modern era (1977+)', primary: true },
   gibson_yy_sequential: { era: 'Modern era (1977+)', primary: true },
   gibson_1975_1977: { era: 'Modern era (1977+)' },
+  gibson_1994_centennial: { era: 'Modern era (1977+)' },
+  gibson_carved_top: { era: 'Modern era (1977+)' },
+  gibson_memphis_es: { era: 'Reissue series (Heritage, Memphis ES)' },
+  gibson_heritage: { era: 'Reissue series (Heritage, Memphis ES)' },
   gibson_pre1977: { era: 'Pre-1977 (paper labels, FON, die-stamped)' },
   gibson_a_series: { era: 'Pre-1977 (paper labels, FON, die-stamped)' },
   gibson_fon_letter: { era: 'Pre-1977 (paper labels, FON, die-stamped)' },
@@ -1970,6 +2457,8 @@ const FORMAT_META: Record<string, { era?: string; primary?: boolean }> = {
   fender_mn: { era: 'Mexico' },
   fender_mz: { era: 'Mexico' },
   fender_vs: { era: 'Mexico' },
+  fender_icf: { era: 'Indonesia' },
+  fender_le_limited_edition: { era: 'Limited editions' },
   fender_jd: { era: 'Japan', primary: true },
   fender_japan_jv: { era: 'Japan' },
   fender_japan_sq: { era: 'Japan' },
@@ -1988,6 +2477,8 @@ const FORMAT_META: Record<string, { era?: string; primary?: boolean }> = {
   prs_core: { era: 'Main line', primary: true },
   prs_core_pre2008: { era: 'Main line', primary: true },
   prs_s2: { era: 'Main line', primary: true },
+  prs_core_7digit: { era: 'Main line' },
+  prs_core_6digit: { era: 'Main line' },
   prs_ce: { era: 'Main line' },
   prs_eg: { era: 'Vintage model lines' },
   prs_swamp_ash: { era: 'Vintage model lines' },
@@ -1997,6 +2488,7 @@ const FORMAT_META: Record<string, { era?: string; primary?: boolean }> = {
   prs_se_korea: { era: 'SE / imports', primary: true },
   prs_ia: { era: 'SE / imports' },
   prs_cti: { era: 'SE / imports' },
+  prs_ctc: { era: 'SE / imports' },
   prs_acoustic: { era: 'Acoustic' },
 
   // ---- Heritage ----
@@ -2092,6 +2584,10 @@ const FORMAT_META: Record<string, { era?: string; primary?: boolean }> = {
   musicman_b_prefix: { primary: true },
   musicman_f_prefix: {},
   musicman_5digit: { primary: true },
+
+  // ---- Yamaha ----
+  yamaha_indonesia: { primary: true },
+  yamaha_japan: { primary: true },
 };
 
 // Decorate every known format with its organizational metadata. Done once

@@ -1,8 +1,8 @@
 ---
 import Base from '../layouts/Base.astro';
-import { BRANDS } from '../lib/brands';
+import { BRAND_COUNT } from '../lib/stats';
 
-const brandCount = BRANDS.length;
+const brandCount = BRAND_COUNT;
 
 const breadcrumbJsonLd = {
   '@context': 'https://schema.org',
@@ -96,8 +96,10 @@ const breadcrumbJsonLd = {
       How the rules get here
     </h2>
     <p class="mt-3 text-ink-soft dark:text-cream-soft">
-      Every format rule traces to at least two authoritative sources — manufacturer documentation
-      where it exists, then reference books, curated registries, and long-running community wikis.
+      Every format rule traces to at least two independent published sources — manufacturer
+      documentation where it exists, then reference books, curated registries, and long-running
+      community wikis — or to field evidence from observed instruments, which caps the result at
+      medium confidence.
       Every rule has unit tests. The details are in the{' '}
       <a href="/methodology/" class="text-rust underline underline-offset-2 dark:text-amber">methodology</a>.
     </p>
