@@ -4,8 +4,10 @@ import type { SerialMatch, SerialMatchCandidate } from '../types.js';
 
 /**
  * PRS CTC (Cor-Tek China) letter-to-year base: A=2017, B=2018, ... Same
- * structure as CTI but one year earlier (CTCF = 2022 on SE Hollowbody
- * Standard listings). Ported from reverb-scrapper `_PRS_CTC_YEAR_BASE`.
+ * structure as CTI but one year earlier. Ported from reverb-scrapper
+ * `_PRS_CTC_YEAR_BASE` (9b2e3fc3). Guitarinsite (CTCA = 2017 … CTCG = 2023,
+ * SE acoustics) is the one confirmed published source, so the decode is
+ * field evidence, capped at medium.
  */
 export const PRS_CTC_YEAR_BASE = 2017;
 
@@ -345,13 +347,9 @@ export function matchPrs(
     const m = text.match(/^CTC([A-Z])(\d{4,6})$/);
     if (m) {
       const yearOffset = (m[1] as string).charCodeAt(0) - 'A'.charCodeAt(0);
-      return singleCandidateMatch(
-        m[0],
-        PRS_CTC_YEAR_BASE + yearOffset,
-        'prs_ctc',
-        listingYear,
-        'high',
-      );
+      // One published source (guitarinsite: CTCA = 2017 … CTCG = 2023), so
+      // the decode is field evidence, capped at medium.
+      return fieldEvidenceMatch(m[0], PRS_CTC_YEAR_BASE + yearOffset, 'prs_ctc', listingYear);
     }
   }
 

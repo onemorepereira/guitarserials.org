@@ -1764,6 +1764,33 @@
     "note": "S2-listing-only guard (ADR-6 list; inventory row \"S2 serial on SE model hint\")"
   },
   {
+    "text": "CTCA00001",
+    "brand": "PRS",
+    "listingYear": null,
+    "modelHint": null,
+    "todayYear": 2026,
+    "reason": "field_evidence_cap",
+    "note": "prs_ctc has one published source, so it is field evidence capped at medium (design: capped rules)"
+  },
+  {
+    "text": "CTCA12345",
+    "brand": "PRS",
+    "listingYear": null,
+    "modelHint": null,
+    "todayYear": 2026,
+    "reason": "field_evidence_cap",
+    "note": "prs_ctc has one published source, so it is field evidence capped at medium (design: capped rules)"
+  },
+  {
+    "text": "CTCA1234",
+    "brand": "PRS",
+    "listingYear": null,
+    "modelHint": null,
+    "todayYear": 2026,
+    "reason": "field_evidence_cap",
+    "note": "prs_ctc has one published source, so it is field evidence capped at medium (design: capped rules)"
+  },
+  {
     "text": "CTCE25101",
     "brand": "PRS",
     "listingYear": 2025,
@@ -1771,6 +1798,33 @@
     "todayYear": 2026,
     "reason": "scraper_only_guard",
     "note": "S2-listing-only guard (ADR-6 list; inventory row \"S2 serial on SE model hint\")"
+  },
+  {
+    "text": "CTCF14833",
+    "brand": "PRS",
+    "listingYear": null,
+    "modelHint": null,
+    "todayYear": 2026,
+    "reason": "field_evidence_cap",
+    "note": "prs_ctc has one published source, so it is field evidence capped at medium (design: capped rules)"
+  },
+  {
+    "text": "CTCF31516",
+    "brand": "PRS",
+    "listingYear": null,
+    "modelHint": null,
+    "todayYear": 2026,
+    "reason": "field_evidence_cap",
+    "note": "prs_ctc has one published source, so it is field evidence capped at medium (design: capped rules)"
+  },
+  {
+    "text": "CTCF31876",
+    "brand": "PRS",
+    "listingYear": null,
+    "modelHint": null,
+    "todayYear": 2026,
+    "reason": "field_evidence_cap",
+    "note": "prs_ctc has one published source, so it is field evidence capped at medium (design: capped rules)"
   },
   {
     "text": "E000200",

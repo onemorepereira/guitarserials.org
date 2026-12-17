@@ -50,6 +50,7 @@ const capped: Array<
   ['PRS S2 field range (2025)', 'S2081574', 'PRS', 2025, 'S2 Standard 22', 'prs_s2'],
   ['PRS Core 6-digit', '316000', 'PRS', 2021, null, 'prs_core_6digit'],
   ['PRS Core 7-digit bare', '0428000', 'PRS', null, null, 'prs_core_7digit'],
+  ['PRS CTC (one published source)', 'CTCF14833', 'PRS', 2022, null, 'prs_ctc'],
   ['Fender LE', 'LE05270', 'Fender', 2019, null, 'fender_le_limited_edition'],
   ['Gretsch JT month 00', 'JT25000004', 'Gretsch', null, null, 'gretsch_modern'],
 ];

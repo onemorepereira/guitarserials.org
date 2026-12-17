@@ -266,7 +266,8 @@ describe('prs_ctc (Cor-Tek China): CTC + letter + 4-6 digits, A=2017', () => {
     const r = prs(serial);
     expect(r!.brandFormat).toBe('prs_ctc');
     expect(r!.decodedYear).toBe(year);
-    expect(r!.confidenceTier).toBe('high');
+    // One published source: field evidence, capped at medium.
+    expect(r!.confidenceTier).toBe('medium');
   });
 
   it('3 or 7 digits do not match', () => {
