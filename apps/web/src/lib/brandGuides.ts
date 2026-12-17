@@ -2335,7 +2335,7 @@ BRAND_GUIDES.yamaha = {
   id: 'yamaha',
   slug: 'yamaha',
   intro:
-    'Yamaha has built guitars in Japan since 1966, and later in Taiwan, Indonesia and China. Since 2001 most Yamaha serials start with three letters: two for the last two digits of the year (Q = 0, H = 1, I = 2, … P = 9) and one for the month (H–P = January–September, X = October, Y = November, Z = December). The decoder covers these 2001+ formats; older numeric date codes and Custom Shop letter codes are not decoded yet.',
+    'Yamaha builds guitars in Japan, Taiwan, Indonesia and China. Since 2001 most Yamaha serials start with three letters: two for the last two digits of the year (Q = 0, H = 1, I = 2, … P = 9) and one for the month (H–P = January–September, X = October, Y = November, Z = December). The decoder covers these 2001+ formats; older numeric date codes and Custom Shop letter codes are not decoded yet.',
   sources: [
     {
       label: 'Guitarinsite — Yamaha serial numbers',
