@@ -185,5 +185,10 @@ test.describe('Brand pages', () => {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow).toBe(0);
+    // Every "Year at a glance" column is on screen without sideways scrolling.
+    const lastHeader = page.locator('#year-at-a-glance th', { hasText: 'Year in serial?' });
+    const box = await lastHeader.boundingBox();
+    expect(box).not.toBeNull();
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(375);
   });
 });
