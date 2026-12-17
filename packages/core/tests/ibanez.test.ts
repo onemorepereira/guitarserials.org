@@ -142,11 +142,23 @@ describe('Ibanez serials', () => {
     expect(r!.decodedYear).toBeNull();
   });
 
-  it('Korea C prefix 7-digit with invalid month falls through to null year', () => {
-    // C1234567: Y=1, MM=23 (invalid), rejected by 7-digit rule.
-    // Also doesn't match 8-digit (needs 8 digits). Also doesn't match 6-digit
-    // (has 7 digits). Returns null entirely.
-    expect(matchSerial('C1234567', 'Ibanez')).toBeNull();
+  it('Korea C prefix 7-digit with invalid month falls back to no year', () => {
+    // C1234567: Y=1, MM=23 (invalid), rejected by the 7-digit rule; the
+    // C + 6-8 digit fallback claims the format with no year.
+    const r = matchSerial('C1234567', 'Ibanez', { todayYear: 2026 });
+    expect(r!.brandFormat).toBe('ibanez_korea');
+    expect(r!.decodedYear).toBeNull();
+  });
+
+  it('Korea C prefix 8-digit with invalid month falls back to no year', () => {
+    const r = matchSerial('C03991234', 'Ibanez', { todayYear: 2026 });
+    expect(r!.brandFormat).toBe('ibanez_korea');
+    expect(r!.decodedYear).toBeNull();
+    expect(r!.decodedMonth).toBeNull();
+  });
+
+  it('Korea C prefix 9 digits is not claimed', () => {
+    expect(matchSerial('C123456789', 'Ibanez', { todayYear: 2026 })).toBeNull();
   });
 
   it('Korea S-prefix (Samick) decodes year 1990s', () => {
@@ -262,5 +274,68 @@ describe('Ibanez serials', () => {
     const r = matchSerial('CP123456', 'Ibanez');
     expect(r!.brandFormat).toBe('ibanez_indonesia_cort');
     expect(r!.decodedYear).toBeNull();
+  });
+});
+
+describe('Ibanez F + 6 on post-1996 model lines', () => {
+  // F + 6 digits ended in 1996 (ibanezrules, guitarinsite). On a line that
+  // started later, an F + 6 reading is an F + 7 serial with a digit hidden,
+  // so it is refused rather than decoded to 1987-1996.
+  const refused: Array<[string, string]> = [
+    ['F260719', 'RG Prestige RG5120'],
+    ['F550324', 'RG Genesis RG550'],
+    ['F260719', 'AZ2204NW'],
+    ['F260719', 'AZS2200'],
+    ['F260719', 'PIA3761C'],
+    ['F212345', 'RGA121'],
+    ['F212345', 'RGD2127Z'],
+    ['F212345', 'RGDR4327'],
+    ['F260719', 'RGR5221'],
+    ['F260719', 'RG652AHMFX'],
+    ['F234073', 'Jake Bowen JBM9999'],
+    ['F212345', 'TQM2'],
+    ['F212345', 'Hazuki HZK1'],
+    ['F212345', 'Coy Bowles CBM100'],
+    ['F212345', 'M8M'],
+  ];
+  for (const [serial, hint] of refused) {
+    it(`${serial} on "${hint}" → null`, () => {
+      expect(matchSerial(serial, 'Ibanez', { modelHint: hint, todayYear: 2026 })).toBeNull();
+      expect(
+        matchSerial(serial, 'Ibanez', { listingYear: 1992, modelHint: hint, todayYear: 2026 }),
+      ).toBeNull();
+    });
+  }
+
+  it('refuses the letter-month reading too (F816277 on an RG Prestige)', () => {
+    expect(
+      matchSerial('F816277', 'Ibanez', { modelHint: 'RG Prestige RG2550', todayYear: 2026 }),
+    ).toBeNull();
+  });
+
+  it('pre-1997 lines keep the F + 6 decode', () => {
+    const r = matchSerial('F320327', 'Ibanez', { modelHint: 'RG550', todayYear: 2026 });
+    expect(r!.decodedYear).toBe(1993);
+    expect(r!.brandFormat).toBe('ibanez_japan_f');
+  });
+
+  it('RG652 neighbour RG6520 is not a post-1996 hint', () => {
+    // (?!\d) after 65[235]: RG6520 is not the RG652.
+    const r = matchSerial('F320327', 'Ibanez', { modelHint: 'RG6520', todayYear: 2026 });
+    expect(r!.decodedYear).toBe(1993);
+  });
+
+  it('AZ only matches at the start of the hint', () => {
+    const r = matchSerial('F320327', 'Ibanez', { modelHint: 'Blazer BL850', todayYear: 2026 });
+    expect(r!.decodedYear).toBe(1993);
+  });
+
+  it('F + 7 on a post-1996 line still decodes', () => {
+    const r = matchSerial('F0512345', 'Ibanez', {
+      modelHint: 'RG Prestige RG5120',
+      todayYear: 2026,
+    });
+    expect(r!.decodedYear).toBe(2005);
+    expect(r!.brandFormat).toBe('ibanez_japan_f');
   });
 });

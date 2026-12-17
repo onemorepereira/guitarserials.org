@@ -73,3 +73,5 @@ tmp/
 /*.png
 /*.jpg
 /*.jpeg
+
+__pycache__/

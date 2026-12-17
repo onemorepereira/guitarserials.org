@@ -154,9 +154,10 @@ describe('PRS pre-2008 Core (single-digit year + cumulative range lookup)', () =
   });
 
   it('ambiguous Y+seq returns null year when no range matches', () => {
-    // Y=3, seq=50000 — 50000 falls in 2000 range (44500-52199), but Y=3 != 0.
-    // So no year matches; return null.
-    const r = matchSerial('350000', 'PRS');
+    // Y=3, seq=5000 — 5000 falls in the 1988 range (3501-5400), but Y=3 != 8.
+    // So no year matches; return null. (A 6-digit 350000 is now read as a
+    // Core sequence, prs_core_6digit.)
+    const r = matchSerial('35000', 'PRS', { todayYear: 2026 });
     expect(r!.brandFormat).toBe('prs_core_pre2008');
     expect(r!.decodedYear).toBeNull();
   });

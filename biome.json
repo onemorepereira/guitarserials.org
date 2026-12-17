@@ -17,6 +17,7 @@
       "!**/test-results",
       "!scripts/reference",
       "!doc",
+      "!**/tests/fixtures",
       "!**/*.css",
       "!**/*.astro"
     ]

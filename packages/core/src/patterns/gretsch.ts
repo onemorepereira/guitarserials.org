@@ -1,4 +1,4 @@
-import { singleCandidateMatch } from '../buildMatch.js';
+import { fieldEvidenceMatch, singleCandidateMatch } from '../buildMatch.js';
 import type { SerialMatch } from '../types.js';
 
 /**
@@ -12,6 +12,12 @@ import type { SerialMatch } from '../types.js';
  * digits of month and Y is the last digit of year (7-9 or 0-2 for
  * 1967-1972). Ambiguity: we decode year only when the listing year is
  * provided in-range.
+ *
+ * Rules ported from the reverb-scrapper decoder (serial_matcher.py @
+ * 502bd3c8, design slice 5): JT month 00, the no-year modern-factory
+ * fallback, and gretsch_pre1981. Core keeps its richer 1966-1972 table,
+ * pre-1966 rule and non-JT year decode, and the gretsch_modern ID for JT
+ * (design ADR-5).
  */
 
 const FACTORY_CODES: Record<string, string> = {
@@ -40,6 +46,37 @@ export function matchGretsch(text: string, listingYear: number | null): SerialMa
           });
         }
       }
+    }
+  }
+
+  // JT (Pro Collection, Terada) with month 00: pre-allocation / special-batch
+  // serials (JT25000004 Falcon Center Block, JT25001712 Broadkaster). The year
+  // still decodes; the month stays null. Known only from photographed
+  // instruments (7 verified rows, scraper 66170f30), so capped at 'medium'
+  // with no 'high' override (design: Architecture, overrides versus the cap).
+  // A JT serial with month 13+ is not a Gretsch serial.
+  {
+    const m = text.match(/^JT(\d{2})(\d{2})(\d{4})$/);
+    if (m) {
+      if (parseInt(m[2] as string, 10) === 0) {
+        return fieldEvidenceMatch(
+          m[0],
+          2000 + parseInt(m[1] as string, 10),
+          'gretsch_modern',
+          listingYear,
+        );
+      }
+      return null;
+    }
+  }
+
+  // Other modern factories whose serial carries no decodable YYMM here (an
+  // out-of-range month such as KS12345678, other lengths, or factory codes
+  // KY/IS/US/VS/CYG/CYK): claim the format, no year.
+  {
+    const m = text.match(/^(?:JD|KP|KS|KY|IS|CY[GK]?|US|VS)\d{6,10}$/);
+    if (m) {
+      return singleCandidateMatch(m[0], null, 'gretsch_modern', listingYear);
     }
   }
 
@@ -118,7 +155,10 @@ export function matchGretsch(text: string, listingYear: number | null): SerialMa
   // Ranges overlap heavily across years — we match the format and leave
   // year null. Placed AFTER the date-coded rule so 5-digit MYRRR strings
   // from 1966-1972 still decode correctly.
-  {
+  // Skipped when the listing year is after 1966: a pre-1966 reading would
+  // contradict it (on 1967-1980 a 4-5 digit serial falls through to
+  // gretsch_pre1981 below; a 3-digit one gets no match).
+  if (listingYear === null || listingYear <= 1966) {
     const m = text.match(/^(\d{3,5})$/);
     if (m) {
       const n = parseInt(m[1] as string, 10);
@@ -126,6 +166,13 @@ export function matchGretsch(text: string, listingYear: number | null): SerialMa
         return singleCandidateMatch(m[0], null, 'gretsch_pre1966_sequential', listingYear);
       }
     }
+  }
+
+  // Pre-1981 vintage (pre-Baldwin era) numeric, claimed only when the listing
+  // year says the guitar predates 1981. The 1966-1972 and pre-1966 rules above
+  // keep precedence, so in practice this catches 6-digit serials they reject.
+  if (listingYear !== null && listingYear < 1981 && /^\d{4,6}$/.test(text)) {
+    return singleCandidateMatch(text, null, 'gretsch_pre1981', listingYear);
   }
 
   return null;

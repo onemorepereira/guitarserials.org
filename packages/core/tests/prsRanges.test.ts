@@ -49,10 +49,11 @@ describe('PRS S2 — decoded via official range table', () => {
     expect(r!.decodedYear).toBe(2021);
   });
 
-  it('S2 sequential in published gap (67489-71819) → year null', () => {
-    const r = matchSerial('S2070000', 'prs');
+  it('S2 sequential in published gap (67489-71819) → 2023 from field evidence, capped', () => {
+    const r = matchSerial('S2070000', 'prs', { todayYear: 2026 });
     expect(r!.brandFormat).toBe('prs_s2');
-    expect(r!.decodedYear).toBeNull();
+    expect(r!.decodedYear).toBe(2023);
+    expect(r!.confidenceTier).toBe('medium');
   });
 
   it('S2075000 → 2024 (71820-78569 range)', () => {

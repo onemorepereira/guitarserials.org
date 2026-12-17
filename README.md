@@ -1,6 +1,6 @@
 # guitarserials.org
 
-A reference for guitar serial numbers — 18 makers and a century of manufacturing, decoded in the browser.
+A reference for guitar serial numbers — 19 makers and a century of manufacturing, decoded in the browser.
 
 The goal is to replace scattered forum posts and thin printed references with one well-researched, source-cited tool. The matcher is pure TypeScript with zero runtime dependencies. The site is a static Astro build. Every decode runs in your browser; nothing is uploaded, nothing is logged.
 
@@ -10,9 +10,9 @@ The goal is to replace scattered forum posts and thin printed references with on
 
 ## Supported brands
 
-Gibson · Gibson Custom Shop · Fender · PRS · Heritage · Sire · Ibanez · Gretsch · Rickenbacker · Jackson · Charvel · Epiphone · Squier · G&L · Schecter · Martin · ESP / LTD · Ernie Ball Music Man.
+Gibson · Gibson Custom Shop · Fender · PRS · Heritage · Sire · Ibanez · Gretsch · Rickenbacker · Jackson · Charvel · Epiphone · Squier · G&L · Schecter · Martin · ESP / LTD · Ernie Ball Music Man · Yamaha.
 
-Across these 18 makers the decoder ships 115 distinct format rules covering 1902–present. Each rule traces to at least two authoritative sources (manufacturer docs where available, then reference books, registries, and curated community wikis). See [`/methodology`](https://guitarserials.org/methodology) for the confidence-tier model and the sourcing standard.
+Across these 19 makers the decoder ships 139 distinct format rules covering 1902–present. Each rule traces to at least two independent published sources (manufacturer docs where available, then reference books, registries, and curated community wikis), or to field evidence (observed instruments, capped at medium confidence). See [`/methodology`](https://guitarserials.org/methodology) for the confidence-tier model and the sourcing standard.
 
 ## Repo layout
 
@@ -56,7 +56,7 @@ No analytics, no tracking, no cookies — by design. The site does not ship Java
 
 See [CONTRIBUTING.md](./CONTRIBUTING.md) for the sourcing standard. Every new format rule needs:
 
-1. At least two independent authoritative sources, cited in both the brand guide (`apps/web/src/lib/brandGuides.ts`) and as a unit test comment.
+1. At least two independent published sources, cited in both the brand guide (`apps/web/src/lib/brandGuides.ts`) and as a unit test comment — or field evidence (observed instruments), recorded as a `field` source and capped at medium confidence.
 2. Unit tests covering the rule and at least one plausible collision case (the test suite prevents regressions when new rules are added).
 3. A human-readable entry in `apps/web/src/lib/formatDescriptions.ts`.
 

@@ -1,7 +1,38 @@
 import { buildMatch, singleCandidateMatch } from '../buildMatch.js';
 import type { SerialMatch, SerialMatchCandidate } from '../types.js';
 
-export function matchIbanez(text: string, listingYear: number | null): SerialMatch | null {
+/**
+ * Ibanez lines and models that started after F + 6 digits ended (1996), so
+ * their Fujigen serials always carry F + 7 digits. Copied from the scraper's
+ * `_IBANEZ_AFTER_F6` (serial_matcher.py @ 502bd3c8). j.custom (1995)
+ * overlaps, so it isn't here.
+ */
+const IBANEZ_AFTER_F6 = new RegExp(
+  String.raw`\bprestige\b|\bgenesis\b|^azs?(?:\b|\d)|^pia(?:\b|\d)|\brgr?5\d{3}` +
+    String.raw`|\brgr?(?:65[235]|662|752|762)(?!\d)|\brg[ad]r?\d` +
+    // signature models from 2014 on (JBM100, M8M and KIKO100 2014 … HZK1 2025)
+    String.raw`|\b(?:jake bowen|lari basilio|martin miller|tom quayle|meshuggah|josh smith|kiko loureiro` +
+    String.raw`|marco sfogli|hazuki|luca mantovanelli|coy bowles)\b` +
+    String.raw`|\b(?:jbm\d|lb1|mmn?\d|tqms?\d|m8m|flatv1|kiko\d|msm\d|hzk\d|lm1|cbm-?\d)`,
+);
+
+/** True when the model hint names an Ibanez line that only ever had F + 7 serials. */
+export function isIbanezPost1996Line(modelHint: string | null): boolean {
+  return !!modelHint && IBANEZ_AFTER_F6.test(modelHint.toLowerCase());
+}
+
+export function matchIbanez(
+  text: string,
+  listingYear: number | null,
+  modelHint: string | null = null,
+): SerialMatch | null {
+  // F + 6 on a post-1996 model line is an F + 7 serial with its last digit
+  // hidden (e.g. behind a tuner): F + 6 ended in 1996 (ibanezrules,
+  // guitarinsite). Refuse rather than decode a 1987-1996 year.
+  if (/^F\d{6}$/.test(text) && isIbanezPost1996Line(modelHint)) {
+    return null;
+  }
+
   // Pre-F Japan letter-month prefix (1975-1988).
   // Letter encodes month A=Jan..L=Dec, YY is year suffix 75-88.
   //
@@ -278,10 +309,10 @@ export function matchIbanez(text: string, listingYear: number | null): SerialMat
     }
   }
 
-  // Cort Korea C + 6 digits: fall-back for older/shorter variants. Year
-  // encoding not reliable at this length.
+  // Cort Korea C + 6-8 digits: fall-back for any length where the structured
+  // YY/Y + MM decode didn't apply (6 digits, or an invalid month).
   {
-    const m = text.match(/^C\d{6}$/);
+    const m = text.match(/^C\d{6,8}$/);
     if (m) {
       return singleCandidateMatch(m[0], null, 'ibanez_korea', listingYear);
     }

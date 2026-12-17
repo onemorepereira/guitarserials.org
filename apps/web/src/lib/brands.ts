@@ -109,6 +109,12 @@ export const BRANDS: BrandMeta[] = [
     label: 'Ernie Ball Music Man',
     blurb: 'B-prefix, 5-digit 8xxx/9xxx; database lookup for dating',
   },
+  {
+    id: 'yamaha',
+    slug: 'yamaha',
+    label: 'Yamaha',
+    blurb: 'Year and month letters (2001+), Japan and Indonesia',
+  },
 ];
 
 export function findBrand(idOrSlug: string): BrandMeta | undefined {

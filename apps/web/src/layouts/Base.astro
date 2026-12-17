@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import ThemeToggle from '../components/ThemeToggle.astro';
+import { BRAND_COUNT, FORMAT_COUNT } from '../lib/stats';
 
 interface Props {
   title?: string;
@@ -21,7 +22,7 @@ interface Props {
 
 const {
   title = 'Decode any guitar serial number — guitarserials.org',
-  description = 'A free, open-source guitar serial-number decoder. 18 brands (Gibson, Fender, PRS, Rickenbacker, Gretsch, Martin, Ibanez, and more), 115 format rules, a century of production. Runs entirely in your browser — no account, no tracking.',
+  description = `A free, open-source guitar serial-number decoder. ${BRAND_COUNT} brands (Gibson, Fender, PRS, Rickenbacker, Gretsch, Martin, Ibanez, and more), ${FORMAT_COUNT} format rules, a century of production. Runs entirely in your browser — no account, no tracking.`,
   canonicalPath,
   ogImage = '/og-default.png',
   ogImageAlt = 'guitarserials.org — a free guitar serial-number decoder',

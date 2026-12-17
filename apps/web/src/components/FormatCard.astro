@@ -1,5 +1,6 @@
 ---
 import type { BrandFormat } from '../lib/brandGuides';
+import { KIND_LABEL, KIND_STYLE } from '../lib/sourceKinds';
 
 interface Props {
   /** Brand id needed to build the "Try it" permalink back to the brand page. */
@@ -25,6 +26,7 @@ const tryItHref = `/brands/${brandSlug}/?${p.toString()}#decode`;
 const hasGotchas = format.gotchas && format.gotchas.length > 0;
 const hasFormatSources = format.sources && format.sources.length > 0;
 const hasDetails = hasGotchas || hasFormatSources;
+const hasFieldSource = format.sources?.some((s) => s.kind === 'field') ?? false;
 ---
 
 <article
@@ -33,7 +35,18 @@ const hasDetails = hasGotchas || hasFormatSources;
 >
   <div class="flex flex-wrap items-baseline justify-between gap-2">
     <h3 class="display text-lg font-semibold text-ink dark:text-cream">{format.name}</h3>
-    <span class="text-xs text-ink-faint dark:text-cream-faint">{format.yearRange}</span>
+    <span class="flex items-center gap-2 text-xs text-ink-faint dark:text-cream-faint">
+      {hasFieldSource && (
+        <span
+          data-source-kind="field"
+          title="Rests in part on serials read from real instruments; decodes from that evidence are capped at medium confidence."
+          class={`inline-block rounded px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide ${KIND_STYLE.field}`}
+        >
+          {KIND_LABEL.field}
+        </span>
+      )}
+      {format.yearRange}
+    </span>
   </div>
 
   <div class="mt-2 flex flex-wrap items-center gap-2 text-sm">
@@ -70,9 +83,21 @@ const hasDetails = hasGotchas || hasFormatSources;
             <ul class="space-y-1">
               {format.sources!.map((s) => (
                 <li>
-                  <a href={s.url} rel="noopener external" class="underline underline-offset-2 hover:text-rust dark:hover:text-amber">
-                    {s.label}
-                  </a>
+                  <span class="flex flex-wrap items-center gap-2">
+                    {s.url ? (
+                      <a href={s.url} rel="noopener external" class="underline underline-offset-2 hover:text-rust dark:hover:text-amber">
+                        {s.label}
+                      </a>
+                    ) : (
+                      <span>{s.label}</span>
+                    )}
+                    <span
+                      data-source-kind={s.kind}
+                      class={`inline-block rounded px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide ${KIND_STYLE[s.kind]}`}
+                    >
+                      {KIND_LABEL[s.kind]}
+                    </span>
+                  </span>
                   {s.note && <span class="block text-ink-faint dark:text-cream-faint">{s.note}</span>}
                 </li>
               ))}

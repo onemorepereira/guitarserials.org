@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import { KIND_LABEL, KIND_STYLE } from '../lib/sourceKinds';
 
 /*
  * Every tier in the same palette the decoder uses on the result card. Keeps
@@ -30,7 +31,7 @@ const tiers: Array<{
   {
     name: 'medium',
     className: 'bg-ochre-faint text-ochre dark:bg-ochre-faint-dark dark:text-ochre-dark-text',
-    body: 'Short-numeric formats (bridge-plate, pre-1961 student stamp) claimed only when a model hint strongly supports them.',
+    body: 'Short-numeric formats (bridge-plate, pre-1961 student stamp) claimed only when a model hint strongly supports them, and every decode that rests on field evidence (see below).',
   },
   {
     name: 'review',
@@ -185,10 +186,11 @@ const breadcrumbJsonLd = {
       Sources &amp; authority
     </h2>
     <p class="mt-4 max-w-2xl text-ink-soft dark:text-cream-soft">
-      Every format rule in the matcher traces to at least two authoritative sources. Authoritative
-      means the manufacturer's own documentation, a published reference book, a reputable museum
-      or registry, or multiple corroborating expert accounts. Forum posts alone aren't enough to
-      land a rule — but they're useful signals when they cluster and agree.
+      Every format rule in the matcher traces to at least two independent published sources, or
+      to field evidence (observed instruments, capped at medium confidence). Published means the
+      manufacturer's own documentation, a published reference book, a reputable museum or
+      registry, or multiple corroborating expert accounts. Forum posts alone aren't enough to land
+      a rule — but they're useful signals when they cluster and agree.
     </p>
     <p class="mt-3 max-w-2xl text-ink-soft dark:text-cream-soft">
       Each brand page carries its sources at the bottom, color-coded by kind:
@@ -199,6 +201,49 @@ const breadcrumbJsonLd = {
       <span class="mx-1 inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide bg-paper-sunken text-ink-soft dark:bg-espresso-sunken dark:text-cream-soft">Community</span>
       (e.g. Ibanez Wiki, Squier Wiki), or
       <span class="mx-1 inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide bg-rust-faint text-rust dark:bg-amber-faint dark:text-amber">Book</span>.
+      Format cards can also carry
+      <span class={`mx-1 inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide ${KIND_STYLE.field}`}>{KIND_LABEL.field}</span>
+      (described next).
+    </p>
+
+    <h3 id="field-evidence" class="display mt-8 scroll-mt-24 text-xl font-medium text-ink dark:text-cream">
+      Field evidence
+    </h3>
+    <p class="mt-3 max-w-2xl text-ink-soft dark:text-cream-soft">
+      Some formats are real but undocumented, or documented only up to a point. PRS publishes its
+      S2 and Core sequence tables through 2024, for example, but guitars built in 2025 and 2026
+      exist and carry serials. For those, a rule can rest on <strong class="text-ink dark:text-cream">field evidence</strong>:
+      serials read from photographs of dated instruments, where many independent readings agree.
+      A field source has no link. Its note says when the evidence was gathered and how many
+      instruments it covers, or "count not recorded" where the original audit didn't record it.
+    </p>
+    <p class="mt-3 max-w-2xl text-ink-soft dark:text-cream-soft">
+      A decode that rests on field evidence is <strong class="text-ink dark:text-cream">capped at medium</strong>, even when your
+      listing year agrees with it. The cap is a ceiling, not a floor: if your listing year is far
+      off, the result still drops to review or rejected. When a published source and field
+      evidence disagree, the published source wins.
+    </p>
+    <p class="mt-3 max-w-2xl text-ink-soft dark:text-cream-soft">
+      Separately, a few serials come back as <strong class="text-ink dark:text-cream">review</strong> when no listing year is given, because the serial alone fits more than one period:
+    </p>
+    <ul class="mt-2 max-w-2xl list-disc space-y-1 pl-6 text-sm text-ink-soft dark:text-cream-soft">
+      <li>
+        <strong class="text-ink dark:text-cream">Short Gibson Custom Shop serials</strong> (CS + 3 or 4 digits, such as
+        <code class="rounded bg-paper-sunken px-1.5 font-mono text-xs dark:bg-espresso-sunken">CS943</code>). That layout ended around 2001, so on a later or undated guitar it is
+        most likely a longer serial with digits missed.
+      </li>
+      <li>
+        <strong class="text-ink dark:text-cream">PRS 6-digit serials starting 1–4</strong> (such as
+        <code class="rounded bg-paper-sunken px-1.5 font-mono text-xs dark:bg-espresso-sunken">316000</code>). The same digits read as a published 1990s or 2000s serial and as a
+        Core sequence with its year prefix missing: a 2006–2019 sequence when the serial starts with 1
+        or 2, a 2020–2026 one when it starts with 3 or 4. The published reading is shown first, the
+        sequence reading is listed as a second candidate.
+      </li>
+    </ul>
+    <p class="mt-3 max-w-2xl text-ink-soft dark:text-cream-soft">
+      Entering the listing year helps in both cases. For PRS, the decoder picks the reading that
+      fits it. For a short Custom Shop serial, only a listing year of 2001 or earlier settles it;
+      on later listings the serial stays at review.
     </p>
   </section>
 

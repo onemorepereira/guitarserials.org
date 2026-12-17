@@ -1,4 +1,4 @@
-import { buildMatch, singleCandidateMatch } from '../buildMatch.js';
+import { buildMatch, fieldEvidenceMatch, singleCandidateMatch } from '../buildMatch.js';
 import { isFenderAvri, isFenderMijReissue } from '../helpers.js';
 import type { SerialMatch, SerialMatchCandidate } from '../types.js';
 
@@ -50,6 +50,20 @@ export function matchFender(
     if (m) {
       const yearDigit = parseInt(m[1] as string, 10);
       return singleCandidateMatch(m[0], 2000 + yearDigit, 'fender_mz', listingYear, 'high');
+    }
+  }
+
+  // LE prefix: Limited Edition runs (American Original / American
+  // Professional, 2018+). The body is a rank within each LE run, not a date
+  // code, so the format is claimed with no year. Matched before the
+  // decade-prefix block so "LE..." doesn't leak into E. The published
+  // sources describe one 1994 LE run; applying LE to every limited edition
+  // rests on field evidence (8+ verified rows, scraper 36af26e0), so the
+  // decode is capped at 'medium' (design: Rule inventory, cap rule).
+  {
+    const m = text.match(/^LE\d{4,6}$/);
+    if (m) {
+      return fieldEvidenceMatch(m[0], null, 'fender_le_limited_edition', listingYear);
     }
   }
 
@@ -131,6 +145,19 @@ export function matchFender(
         return singleCandidateMatch(m[0], 2000 + year2, 'fender_vs', listingYear, 'high');
       }
       return singleCandidateMatch(m[0], null, 'fender_vs', listingYear, 'high');
+    }
+  }
+
+  // ICF prefix: Indonesia. Fender: "Both the "IC" and "ICF" prefixes are
+  // followed by an eight-digit number, with the first two digits designating
+  // the year of manufacture." Plausibility gate YY 08-29, like US/MX/JD;
+  // outside it the format matches with no year.
+  {
+    const m = text.match(/^ICF(\d{2})(\d{6})$/);
+    if (m) {
+      const yy = parseInt(m[1] as string, 10);
+      const year = yy >= 8 && yy <= 29 ? 2000 + yy : null;
+      return singleCandidateMatch(m[0], year, 'fender_icf', listingYear);
     }
   }
 
