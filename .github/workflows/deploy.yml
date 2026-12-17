@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # Wait for the CI gate (lint + typecheck + unit tests + e2e + build) on
     # the same SHA before shipping. If CI hasn't completed yet, this job
     # queues; if it fails, deploy fails too.
