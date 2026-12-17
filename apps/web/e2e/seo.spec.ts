@@ -27,7 +27,7 @@ test.describe('SEO / social metadata', () => {
     expect(website.potentialAction).toBeUndefined();
     expect(website.url).toBe('https://guitarserials.org/');
     const org = parsed.find((p) => p['@type'] === 'Organization');
-    expect(org.logo).toBeTruthy();
+    expect(org.logo).toBe('https://guitarserials.org/icon-512.png');
     expect(org.sameAs.some((s: string) => s.includes('github.com'))).toBe(true);
   });
 
@@ -68,6 +68,31 @@ test.describe('SEO / social metadata', () => {
     expect(families.code).toMatch(/^"?JetBrains Mono-[0-9a-f]+"?,/);
     const html = await page.content();
     expect(html).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
+  });
+
+  test('icons and the web manifest are linked and served', async ({ page, request }) => {
+    await page.goto('/');
+    await expect(page.locator('link[rel="icon"][href="/favicon.ico"]')).toHaveAttribute(
+      'sizes',
+      '48x48',
+    );
+    await expect(page.locator('link[rel="icon"][href="/favicon.svg"]')).toHaveCount(1);
+    await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute(
+      'href',
+      '/apple-touch-icon.png',
+    );
+    await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/site.webmanifest');
+    for (const path of [
+      '/favicon.ico',
+      '/apple-touch-icon.png',
+      '/icon-192.png',
+      '/icon-512.png',
+    ]) {
+      expect((await request.get(path)).status(), path).toBe(200);
+    }
+    const manifest = await (await request.get('/site.webmanifest')).json();
+    const srcs = manifest.icons.map((i: { src: string }) => i.src);
+    expect(srcs).toEqual(expect.arrayContaining(['/icon-192.png', '/icon-512.png']));
   });
 
   test('find-serial stubs are noindex with no canonical', async ({ request }) => {

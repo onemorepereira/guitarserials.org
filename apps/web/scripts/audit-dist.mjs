@@ -173,6 +173,69 @@ if (notFound) {
   }
 }
 
+// ------------------------------------------------------------------- icons
+
+/** Width and height from a PNG's IHDR chunk, or undefined if not a PNG. */
+function pngSize(buf) {
+  if (buf.length < 24 || buf.toString('latin1', 1, 4) !== 'PNG') return undefined;
+  return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+}
+
+const ICON_LINKS = [
+  ['icon', '/favicon.ico'],
+  ['icon', '/favicon.svg'],
+  ['apple-touch-icon', '/apple-touch-icon.png'],
+  ['manifest', '/site.webmanifest'],
+];
+for (const p of allPages.filter((p) => !p.redirectStub)) {
+  const links = tags(p.html, 'link');
+  for (const [rel, href] of ICON_LINKS) {
+    if (!links.some((l) => l.rel === rel && l.href === href)) {
+      fail(p.path, `no <link rel="${rel}" href="${href}">`);
+    }
+  }
+}
+
+const asset = (name) => {
+  const f = join(dist, name);
+  if (!existsSync(f)) {
+    fail(`/${name}`, 'missing');
+    return undefined;
+  }
+  return readFileSync(f);
+};
+const ico = asset('favicon.ico');
+if (ico) {
+  const sizes = [];
+  for (let i = 0; i < ico.readUInt16LE(4); i++) sizes.push(ico.readUInt8(6 + 16 * i) || 256);
+  if (ico.readUInt16LE(2) !== 1 || sizes.join() !== '16,32,48') {
+    fail('/favicon.ico', `expected an ICO with 16/32/48 images, got [${sizes}]`);
+  }
+}
+for (const [name, size] of [
+  ['apple-touch-icon.png', 180],
+  ['icon-192.png', 192],
+  ['icon-512.png', 512],
+]) {
+  const buf = asset(name);
+  const dim = buf && pngSize(buf);
+  if (buf && (!dim || dim.width !== size || dim.height !== size)) {
+    fail(`/${name}`, `expected a ${size}x${size} PNG`);
+  }
+}
+const manifestBuf = asset('site.webmanifest');
+if (manifestBuf) {
+  const srcs = (JSON.parse(manifestBuf.toString('utf8')).icons ?? []).map((i) => i.src);
+  for (const src of ['/icon-192.png', '/icon-512.png']) {
+    if (!srcs.includes(src)) fail('/site.webmanifest', `does not list ${src}`);
+  }
+}
+const homeLd = home?.jsonLd.map((b) => JSON.parse(b)) ?? [];
+const org = homeLd.find((d) => d['@type'] === 'Organization');
+if (org?.logo !== 'https://guitarserials.org/icon-512.png') {
+  fail('/', `Organization logo is ${org?.logo}, expected the 512 PNG`);
+}
+
 // ----------------------------------------------------------------- sitemap
 
 const SITE = 'https://guitarserials.org';
