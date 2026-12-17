@@ -6,6 +6,7 @@ import Base from '../../layouts/Base.astro';
 import { BRAND_GUIDES, type BrandFormat, type Source } from '../../lib/brandGuides';
 import { BRANDS } from '../../lib/brands';
 import { formatPagesFor, formatPath } from '../../lib/formatPages';
+import { yearAtAGlance } from '../../lib/yearAtAGlance';
 import { KIND_LABEL, KIND_STYLE } from '../../lib/sourceKinds';
 
 export function getStaticPaths() {
@@ -22,6 +23,11 @@ if (!brandMeta || !guide) {
 
 // Format pages that exist for this brand, by format id.
 const formatHrefs = new Map(formatPagesFor(guide).map((f) => [f.id, formatPath(guide, f)]));
+
+const glance = yearAtAGlance(guide, brandMeta.id);
+const relatedBrands = brandMeta.related
+  .map((id) => BRANDS.find((b) => b.id === id))
+  .filter((b): b is (typeof BRANDS)[number] => b !== undefined);
 
 function anchorFor(format: BrandFormat): string {
   return `f-${format.id.replace(/_/g, '-')}`;
@@ -206,6 +212,43 @@ const breadcrumbJsonLd = {
     </section>
   )}
 
+  <section id="year-at-a-glance" class="mt-12">
+    <h2 class="display border-b border-paper-line pb-2 text-2xl font-medium italic text-ink dark:border-espresso-line dark:text-cream">
+      Year at a glance
+    </h2>
+    <div class="mt-4 overflow-x-auto">
+      <table class="w-full min-w-[28rem] border-collapse text-left text-sm">
+        <caption class="mb-3 text-left text-xs text-ink-faint dark:text-cream-faint">
+          Every {brandMeta.label} serial format, the years it was used, and whether the serial
+          alone gives the year.
+        </caption>
+        <thead>
+          <tr class="border-b border-paper-line text-xs uppercase tracking-wide text-ink-faint dark:border-espresso-line dark:text-cream-faint">
+            <th scope="col" class="py-2 pr-4 font-medium">Format</th>
+            <th scope="col" class="py-2 pr-4 font-medium">Years used</th>
+            <th scope="col" class="py-2 font-medium">Year in serial?</th>
+          </tr>
+        </thead>
+        <tbody>
+          {glance.map(({ format: f, yearInSerial }) => (
+            <tr class="border-b border-paper-line dark:border-espresso-line">
+              <td class="py-2 pr-4">
+                <a
+                  href={formatHrefs.get(f.id) ?? `#${anchorFor(f)}`}
+                  class="text-ink underline decoration-paper-line underline-offset-4 hover:text-rust hover:decoration-rust dark:text-cream dark:decoration-espresso-line dark:hover:text-amber"
+                >
+                  {f.name}
+                </a>
+              </td>
+              <td class="py-2 pr-4 text-ink-soft dark:text-cream-soft">{f.yearRange}</td>
+              <td class="py-2 text-ink-soft dark:text-cream-soft">{yearInSerial}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
   <section class="mt-12">
     <h2 class="display border-b border-paper-line pb-2 text-2xl font-medium italic text-ink dark:border-espresso-line dark:text-cream">
       Supported formats
@@ -309,4 +352,24 @@ const breadcrumbJsonLd = {
       <a href="/methodology/" class="underline underline-offset-2 hover:text-rust dark:hover:text-amber">methodology</a>.
     </p>
   </section>
+
+  {relatedBrands.length > 0 && (
+    <section id="related-brands" class="mt-16">
+      <h2 class="display border-b border-paper-line pb-2 text-2xl font-medium italic text-ink dark:border-espresso-line dark:text-cream">
+        Related brands
+      </h2>
+      <ul class="mt-4 flex flex-wrap gap-x-6 gap-y-2">
+        {relatedBrands.map((b) => (
+          <li>
+            <a
+              href={`/brands/${b.slug}/`}
+              class="text-rust underline underline-offset-2 hover:text-rust-strong dark:text-amber dark:hover:text-amber-strong"
+            >
+              {b.label} serial numbers
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
 </Base>

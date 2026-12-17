@@ -141,4 +141,49 @@ test.describe('Brand pages', () => {
     );
     expect(overflow).toBe(0);
   });
+
+  test('Year at a glance is an accessible table before the formats', async ({ page }) => {
+    await page.goto('/brands/gibson/');
+    const table = page.locator('#year-at-a-glance table');
+    await expect(table.locator('caption')).toContainText('Every Gibson serial format');
+    await expect(table.locator('th[scope="col"]')).toHaveText([
+      'Format',
+      'Years used',
+      'Year in serial?',
+    ]);
+    await expect(
+      table.getByRole('link', { name: '9-digit YDDDYBRRR (2005–2014, mid-2019+)' }),
+    ).toHaveAttribute('href', '/brands/gibson/formats/yddd-ybrrr/');
+    const row = table.locator('tr', { hasText: '9-digit YDDDYBRRR' });
+    await expect(row.locator('td').last()).toHaveText('Yes');
+    const noYear = table.locator('tr', { hasText: 'Pre-1977 sequential' });
+    await expect(noYear.locator('td').last()).toHaveText('No');
+    // Placed before "Supported formats".
+    const headings = await page.getByRole('heading', { level: 2 }).allTextContents();
+    const names = headings.map((h) => h.trim());
+    expect(names.indexOf('Year at a glance')).toBeLessThan(names.indexOf('Supported formats'));
+  });
+
+  test('Gibson links its related brands; Martin has none', async ({ page }) => {
+    await page.goto('/brands/gibson/');
+    const related = page.locator('#related-brands');
+    await expect(related.getByRole('link')).toHaveText([
+      'Gibson Custom Shop serial numbers',
+      'Epiphone serial numbers',
+      'Heritage serial numbers',
+    ]);
+    await page.goto('/brands/martin/');
+    await expect(page.locator('#related-brands')).toHaveCount(0);
+  });
+
+  test('a brand page fits a 375px screen and renders in dark theme', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto('/brands/gibson/');
+    await expect(page.locator('html')).toHaveClass(/dark/);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBe(0);
+  });
 });

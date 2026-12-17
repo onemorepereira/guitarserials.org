@@ -25,6 +25,18 @@ test.describe('Site data', () => {
     }
   });
 
+  test('related brands are known, never the brand itself, and symmetric', () => {
+    const ids = new Set(BRANDS.map((b) => b.id));
+    for (const b of BRANDS) {
+      for (const r of b.related) {
+        expect(ids.has(r), `${b.id} → ${r}`).toBe(true);
+        expect(r, b.id).not.toBe(b.id);
+        const other = BRANDS.find((x) => x.id === r);
+        expect(other?.related, `${r} should list ${b.id}`).toContain(b.id);
+      }
+    }
+  });
+
   test('format slugs are unique within each brand', () => {
     for (const { guide } of guides) {
       const slugs = guide.formats.map((f) => formatSlug(f.id, guide.id));
