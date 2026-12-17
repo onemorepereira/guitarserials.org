@@ -367,7 +367,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
     ],
     findSerial: {
       intro:
-        'On most Gibson models the serial is impressed (or ink-stamped on very early models) on the back of the headstock. Some Custom Shop models and certain hollowbody models use different locations — see the find-locations below.',
+        'On most Gibson models the serial is impressed (or ink-stamped on very early models) on the back of the headstock. Some Custom Shop models and certain hollowbody models use different locations.',
       locations: [
         {
           place: 'Back of headstock (solid-body standard)',
