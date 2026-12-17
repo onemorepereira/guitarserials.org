@@ -39,6 +39,25 @@ test.describe('SEO / social metadata', () => {
     expect(parsed.itemListElement[1].name).toBe('Fender');
   });
 
+  test('self-hosted fonts resolve to the Astro-registered families', async ({ page }) => {
+    // The Fonts API registers hashed family names (e.g. "Inter-d933a152…").
+    // A literal 'Inter' in the theme would silently fall back to a system
+    // font, so check the computed family list starts with the hashed name.
+    await page.goto('/brands/gibson/');
+    const families = await page.evaluate(() => {
+      const fam = (sel: string) => {
+        const el = document.querySelector(sel);
+        return el ? getComputedStyle(el).fontFamily : '';
+      };
+      return { body: fam('body'), h1: fam('h1'), code: fam('code') };
+    });
+    expect(families.body).toMatch(/^"?Inter-[0-9a-f]+"?,/);
+    expect(families.h1).toMatch(/^"?EB Garamond-[0-9a-f]+"?,/);
+    expect(families.code).toMatch(/^"?JetBrains Mono-[0-9a-f]+"?,/);
+    const html = await page.content();
+    expect(html).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
+  });
+
   test('methodology + about pages carry BreadcrumbList JSON-LD', async ({ page }) => {
     for (const path of ['/methodology/', '/about/']) {
       await page.goto(path);

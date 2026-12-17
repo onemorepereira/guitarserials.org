@@ -1,6 +1,6 @@
 import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
-import { defineConfig } from 'astro/config';
+import { defineConfig, fontProviders } from 'astro/config';
 
 /**
  * Build-time timestamp used as `lastmod` for every sitemap entry. This is
@@ -13,6 +13,39 @@ const lastmod = new Date().toISOString();
 export default defineConfig({
   site: 'https://guitarserials.org',
   trailingSlash: 'always',
+  /*
+   * Self-hosted fonts through the Astro 6 Fonts API: the Google provider
+   * downloads the files at build time and serves them from /_astro/fonts,
+   * so pages make no third-party font requests. Each family registers a
+   * hashed name behind its cssVariable; global.css points the Tailwind
+   * --font-serif/--font-sans/--font-mono theme variables at these.
+   */
+  fonts: [
+    {
+      provider: fontProviders.google(),
+      name: 'EB Garamond',
+      cssVariable: '--font-garamond',
+      weights: [400, 500, 600, 700],
+      styles: ['normal', 'italic'],
+      fallbacks: ['Georgia', 'serif'],
+    },
+    {
+      provider: fontProviders.google(),
+      name: 'Inter',
+      cssVariable: '--font-inter',
+      weights: [400, 500, 600, 700],
+      styles: ['normal'],
+      fallbacks: ['system-ui', 'sans-serif'],
+    },
+    {
+      provider: fontProviders.google(),
+      name: 'JetBrains Mono',
+      cssVariable: '--font-jbmono',
+      weights: [400, 500],
+      styles: ['normal'],
+      fallbacks: ['ui-monospace', 'monospace'],
+    },
+  ],
   integrations: [
     react(),
     sitemap({

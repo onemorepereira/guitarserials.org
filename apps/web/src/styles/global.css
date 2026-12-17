@@ -9,12 +9,18 @@
  * changes meaning, not just values.
  */
 @theme {
+  /*
+   * The --font-garamond/--font-inter/--font-jbmono variables come from the
+   * Astro Fonts API (astro.config.mjs, rendered by <Font> in Base.astro).
+   * They hold hashed family names, so the families must be referenced
+   * through the variables, never by their literal names.
+   */
   --font-serif:
-    'EB Garamond', 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+    var(--font-garamond), Georgia, 'Times New Roman', serif;
   --font-sans:
-    'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    var(--font-inter), system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-mono:
-    'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
+    var(--font-jbmono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
     'Courier New', monospace;
 
   /* Parchment / paper (light mode backgrounds) */
