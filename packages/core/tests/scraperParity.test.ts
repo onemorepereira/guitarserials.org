@@ -65,6 +65,9 @@ const keyOf = (v: VectorIn) =>
   JSON.stringify([v.text, v.brand, v.listingYear, v.modelHint, v.todayYear]);
 const excluded = new Map(exclusions.map((e) => [keyOf(e), e]));
 
+/** Scraper IDs that core emits under a stable public name (design ADR-5). */
+const FORMAT_ALIASES: Record<string, string> = { gretsch_pro_jt: 'gretsch_modern' };
+
 /**
  * PARITY_BRAND=prs (comma-separated) narrows the agreement check to those
  * brands, so a port can be worked one brand at a time. CI never sets it.
@@ -80,8 +83,8 @@ function decode(v: VectorIn): SerialMatch | null {
   });
 }
 
-/** Returns a description of the first difference, or null when they agree. */
-function difference(expected: VectorOut | null, actual: SerialMatch | null): string | null {
+/** First difference in year / month / day / format (or null-ness); null when they agree. */
+function decodeDifference(expected: VectorOut | null, actual: SerialMatch | null): string | null {
   if (expected === null && actual === null) return null;
   if (expected === null) return `scraper: no match; core: ${actual!.brandFormat}/${actual!.decodedYear}`;
   if (actual === null) return `scraper: ${expected.format}/${expected.year}; core: no match`;
@@ -91,14 +94,20 @@ function difference(expected: VectorOut | null, actual: SerialMatch | null): str
     day: actual.decodedDay ?? null,
     format: actual.brandFormat,
   };
+  const want = { ...expected, format: FORMAT_ALIASES[expected.format] ?? expected.format };
   for (const k of ['year', 'month', 'day', 'format'] as const) {
-    if (got[k] !== expected[k]) return `${k}: scraper ${expected[k]}, core ${got[k]}`;
-  }
-  if (actual.confidenceTier !== expected.tier) {
-    return `tier: scraper ${expected.tier}, core ${actual.confidenceTier}`;
+    if (got[k] !== want[k]) return `${k}: scraper ${want[k]}, core ${got[k]}`;
   }
   return null;
 }
+
+function tierDifference(expected: VectorOut | null, actual: SerialMatch | null): string | null {
+  if (!expected || !actual || actual.confidenceTier === expected.tier) return null;
+  return `tier: scraper ${expected.tier}, core ${actual.confidenceTier}`;
+}
+
+const difference = (e: VectorOut | null, a: SerialMatch | null) =>
+  decodeDifference(e, a) ?? tierDifference(e, a);
 
 describe(`scraper parity (reverb-scrapper ${fixture.scraperSha}, recorded ${fixture.recordedAt})`, () => {
   it('has a non-trivial fixture', () => {
@@ -125,9 +134,23 @@ describe(`scraper parity (reverb-scrapper ${fixture.scraperSha}, recorded ${fixt
     const stale: string[] = [];
     for (const v of fixture.vectors) {
       const ex = excluded.get(keyOf(v.in));
-      if (!ex) continue;
+      if (!ex || ex.reason === 'field_evidence_cap') continue;
       if (difference(v.out, decode(v.in)) === null) stale.push(`${keyOf(v.in)} (${ex.reason})`);
     }
     expect(stale).toEqual([]);
+  });
+
+  it('field_evidence_cap exclusions differ only in tier, and core says medium', () => {
+    const bad: string[] = [];
+    for (const v of fixture.vectors) {
+      const ex = excluded.get(keyOf(v.in));
+      if (ex?.reason !== 'field_evidence_cap') continue;
+      const got = decode(v.in);
+      const dd = decodeDifference(v.out, got);
+      if (dd) bad.push(`${keyOf(v.in)} → ${dd}`);
+      else if (got?.confidenceTier !== 'medium' || !tierDifference(v.out, got))
+        bad.push(`${keyOf(v.in)} → expected a medium-vs-${v.out?.tier} tier difference, got ${got?.confidenceTier}`);
+    }
+    expect(bad).toEqual([]);
   });
 });
