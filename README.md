@@ -36,7 +36,7 @@ pnpm --filter @guitarserials/web dev
 
 ## Maintaining the site
 
-Generated assets are committed, so CI and deploys need no browser. Rerun the generators when their inputs change (both use the Playwright Chromium that `pnpm install` already fetched):
+Generated assets are committed, so CI and deploys need no browser. Rerun the generators when their inputs change. Both drive Playwright's Chromium, which `pnpm install` does not download; fetch it once with `pnpm --filter @guitarserials/web exec playwright install chromium`. On Linux, if the build Playwright expects is missing, `scripts/launch-chromium.mjs` falls back to the newest one under `~/.cache/ms-playwright`; elsewhere, set `PLAYWRIGHT_CHROMIUM_PATH` to a Chromium executable.
 
 ```sh
 node scripts/generate-icons.mjs                # favicon.ico, touch and manifest icons, from favicon.svg
