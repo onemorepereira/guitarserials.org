@@ -1,5 +1,5 @@
 import { singleCandidateMatch } from '../buildMatch.js';
-import { HERITAGE_DOUBLE_LETTER_BASE, HERITAGE_SINGLE_LETTER_BASE } from '../helpers.js';
+import { HERITAGE_DOUBLE_LETTER_BASE } from '../helpers.js';
 import type { SerialMatch } from '../types.js';
 
 export function matchHeritage(text: string, listingYear: number | null): SerialMatch | null {
@@ -16,13 +16,13 @@ export function matchHeritage(text: string, listingYear: number | null): SerialM
     }
   }
 
-  // Single letter: B-Y + 5 digits. Z is intentionally excluded — Heritage's
-  // official decoder skips Z entirely (jumping from Y=2008 to AA=2010 with
-  // 2009 instruments carrying the 1YYXXXX standard-collection format).
+  // Single letter: B-Z + 5 digits, B=1985 … Y=2008, Z=2009. Z follows the
+  // heritageguitars.com list and the Heritage Owners Club chart (design ADR-4,
+  // AC3); it used to be excluded here.
   {
-    const m = text.match(/^([B-Y])(\d{5})$/);
+    const m = text.match(/^([B-Z])(\d{5})$/);
     if (m) {
-      const decoded = HERITAGE_SINGLE_LETTER_BASE[m[1] as string] ?? null;
+      const decoded = 1985 + ((m[1] as string).charCodeAt(0) - 'B'.charCodeAt(0));
       return singleCandidateMatch(m[0], decoded, 'heritage_single', listingYear);
     }
   }

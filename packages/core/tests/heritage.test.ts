@@ -8,10 +8,29 @@ describe('Heritage serials', () => {
     expect(r!.brandFormat).toBe('heritage_single');
   });
 
-  it('single letter Z does NOT match — Heritage skipped Z', () => {
-    // Heritage's official chart jumps from Y=2008 to AA=2010; 2009
-    // instruments carry the 1YYXXXX standard format instead.
-    expect(matchSerial('Z12345', 'Heritage')).toBeNull();
+  it('single letter Y = 2008', () => {
+    const r = matchSerial('Y12345', 'Heritage', { todayYear: 2026 });
+    expect(r!.decodedYear).toBe(2008);
+    expect(r!.brandFormat).toBe('heritage_single');
+  });
+
+  // AC3: Z = 2009 (heritageguitars.com list, Heritage Owners Club chart).
+  it('single letter Z = 2009 (Z09901)', () => {
+    const r = matchSerial('Z09901', 'heritage', { todayYear: 2026 });
+    expect(r).not.toBeNull();
+    expect(r!.decodedYear).toBe(2009);
+    expect(r!.brandFormat).toBe('heritage_single');
+    expect(r!.confidenceTier).toBe('high');
+  });
+
+  it('Z serial on a 2009 listing stays high', () => {
+    const r = matchSerial('Z09901', 'Heritage', { listingYear: 2009, todayYear: 2026 });
+    expect(r!.decodedYear).toBe(2009);
+    expect(r!.confidenceTier).toBe('high');
+  });
+
+  it('HC + 4-7 digits without the 1YY layout stays unmatched (no source)', () => {
+    expect(matchSerial('HC12345', 'Heritage', { todayYear: 2026 })).toBeNull();
   });
 
   it('single letter H = 1991', () => {

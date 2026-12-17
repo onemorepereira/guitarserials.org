@@ -340,3 +340,66 @@ describe('Fender MIJ vintage reissue (S/E with Japan context)', () => {
     expect(r!.brandFormat).toBe('fender_s_prefix');
   });
 });
+
+describe('Fender ICF (Indonesia)', () => {
+  it('ICF25029175 → 2025, fender_icf', () => {
+    const r = matchSerial('ICF25029175', 'Fender', { listingYear: 2025, todayYear: 2026 });
+    expect(r!.brandFormat).toBe('fender_icf');
+    expect(r!.decodedYear).toBe(2025);
+    expect(r!.confidenceTier).toBe('high');
+  });
+
+  it('YY 08 is the first plausible year', () => {
+    expect(matchSerial('ICF08000001', 'Fender', { todayYear: 2026 })!.decodedYear).toBe(2008);
+    expect(matchSerial('ICF29000001', 'Fender', { todayYear: 2026 })!.decodedYear).toBe(2029);
+  });
+
+  it('YY outside 08-29 matches the format with no year', () => {
+    for (const s of ['ICF95029175', 'ICF07000001', 'ICF30000001']) {
+      const r = matchSerial(s, 'Fender', { todayYear: 2026 });
+      expect(r!.brandFormat).toBe('fender_icf');
+      expect(r!.decodedYear).toBeNull();
+    }
+  });
+
+  it('a year mismatch is not overridden (no high override)', () => {
+    const r = matchSerial('ICF25029175', 'Fender', { listingYear: 2015, todayYear: 2026 });
+    expect(r!.confidenceTier).toBe('rejected');
+  });
+
+  it('ICF needs exactly 8 digits', () => {
+    expect(matchSerial('ICF2502917', 'Fender', { todayYear: 2026 })).toBeNull();
+    expect(matchSerial('ICF250291750', 'Fender', { todayYear: 2026 })).toBeNull();
+  });
+});
+
+describe('Fender LE limited edition (field evidence)', () => {
+  it('LE05270 → fender_le_limited_edition, no year, capped at medium', () => {
+    const r = matchSerial('LE05270', 'Fender', { listingYear: 2019, todayYear: 2026 });
+    expect(r!.brandFormat).toBe('fender_le_limited_edition');
+    expect(r!.decodedYear).toBeNull();
+    expect(r!.best.confidenceCap).toBe('medium');
+    expect(r!.best.confidenceOverride).toBeNull();
+    expect(r!.confidenceTier).toBe('medium');
+  });
+
+  it('LE + 4 and LE + 6 digits match; 3 and 7 do not', () => {
+    expect(matchSerial('LE1234', 'Fender', { todayYear: 2026 })!.brandFormat).toBe(
+      'fender_le_limited_edition',
+    );
+    expect(matchSerial('LE123456', 'Fender', { todayYear: 2026 })!.brandFormat).toBe(
+      'fender_le_limited_edition',
+    );
+    expect(matchSerial('LE123', 'Fender', { todayYear: 2026 })).toBeNull();
+    expect(matchSerial('LE1234567', 'Fender', { todayYear: 2026 })).toBeNull();
+  });
+});
+
+describe('Fender VS keeps its Mexican Vintera reading', () => {
+  // Design: VS is not relabelled (Fender's Mexican-made support article).
+  it('VS220325 → 2022 fender_vs', () => {
+    const r = matchSerial('VS220325', 'Fender', { todayYear: 2026 });
+    expect(r!.brandFormat).toBe('fender_vs');
+    expect(r!.decodedYear).toBe(2022);
+  });
+});
