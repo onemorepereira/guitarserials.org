@@ -23,6 +23,7 @@ const FIELD_FORMATS = [
   'prs_s2',
   'prs_core_6digit',
   'prs_core_7digit',
+  'prs_ctc',
   'fender_le_limited_edition',
   'gretsch_modern',
 ].sort();

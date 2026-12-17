@@ -1069,7 +1069,10 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
         name: 'CTC — SE China (2017+)',
         yearRange: '2017+',
         example: 'CTCF12345',
-        rule: "CTC + single letter + 4–6 digits on SE guitars from Cor-Tek's Dalian, China factory (SE acoustics, and some SE hollowbodies). The letter encodes the year, one year earlier than CTI: A = 2017, B = 2018, …, F = 2022.",
+        rule: "CTC + single letter + 4–6 digits on PRS SE guitars from Cor-Tek's China factory; Guitarinsite lists the prefix on SE acoustics. The letter encodes the year, one year earlier than CTI: A = 2017, B = 2018, …, F = 2022.",
+        gotchas: [
+          'Guitarinsite is the only published source confirmed for the letter-year table, so the result is capped at medium confidence.',
+        ],
         sources: [
           {
             label: 'Guitarinsite — PRS serial numbers',
@@ -1081,7 +1084,12 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
             label: 'PRS — Year Identification (official)',
             url: 'https://support.prsguitars.com/hc/en-us/articles/4408314427547-Year-Identification',
             kind: 'manufacturer',
-            note: "PRS's year-identification article, cited for the SE letter-year prefixes.",
+            note: "Unverified: PRS's year-identification article returned 403 when checked, so it is not counted as a source for the CTC letters.",
+          },
+          {
+            label: 'Field evidence — PRS CTC serials',
+            kind: 'field',
+            note: '2026-05-12: 3 CTCF serials from the verified listings database (2026-05-11 audit), all decoding to 2022 (reverb-scrapper 9b2e3fc3).',
           },
         ],
       },
