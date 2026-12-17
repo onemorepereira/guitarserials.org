@@ -103,6 +103,18 @@ test.describe('SEO / social metadata', () => {
     expect(html).toMatch(/http-equiv="refresh"/);
   });
 
+  test('format page carries a 3-level BreadcrumbList with absolute URLs', async ({ page }) => {
+    await page.goto('/brands/gibson/formats/yddd-ybrrr/');
+    const ld = await page.locator('script[type="application/ld+json"]').textContent();
+    const parsed = JSON.parse(ld ?? '{}');
+    expect(parsed['@type']).toBe('BreadcrumbList');
+    expect(parsed.itemListElement.map((i: { item: string }) => i.item)).toEqual([
+      'https://guitarserials.org/',
+      'https://guitarserials.org/brands/gibson/',
+      'https://guitarserials.org/brands/gibson/formats/yddd-ybrrr/',
+    ]);
+  });
+
   test('methodology + about pages carry BreadcrumbList JSON-LD', async ({ page }) => {
     for (const path of ['/methodology/', '/about/']) {
       await page.goto(path);

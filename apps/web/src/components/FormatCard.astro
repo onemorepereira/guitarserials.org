@@ -1,6 +1,7 @@
 ---
 import type { BrandFormat } from '../lib/brandGuides';
 import { KIND_LABEL, KIND_STYLE } from '../lib/sourceKinds';
+import { tryItHref as buildTryItHref } from '../lib/tryIt';
 
 interface Props {
   /** Brand id needed to build the "Try it" permalink back to the brand page. */
@@ -8,20 +9,17 @@ interface Props {
   /** Brand slug used in the permalink path. */
   brandSlug: string;
   format: BrandFormat;
+  /** The format's own page, when it has one; the heading links to it. */
+  formatHref?: string;
 }
 
-const { brandId, brandSlug, format } = Astro.props;
+const { brandId, brandSlug, format, formatHref } = Astro.props;
 
 function anchorFor(f: BrandFormat): string {
   return `f-${f.id.replace(/_/g, '-')}`;
 }
 
-const p = new URLSearchParams();
-p.set('s', format.example);
-p.set('b', brandId);
-if (format.exampleYear) p.set('y', String(format.exampleYear));
-if (format.exampleModelHint) p.set('m', format.exampleModelHint);
-const tryItHref = `/brands/${brandSlug}/?${p.toString()}#decode`;
+const tryItHref = buildTryItHref(brandSlug, brandId, format);
 
 const hasGotchas = format.gotchas && format.gotchas.length > 0;
 const hasFormatSources = format.sources && format.sources.length > 0;
@@ -34,7 +32,18 @@ const hasFieldSource = format.sources?.some((s) => s.kind === 'field') ?? false;
   class="scroll-mt-24 rounded-md border border-paper-line bg-paper-raised px-5 py-4 shadow-sm transition dark:border-espresso-line dark:bg-espresso-raised"
 >
   <div class="flex flex-wrap items-baseline justify-between gap-2">
-    <h3 class="display text-lg font-semibold text-ink dark:text-cream">{format.name}</h3>
+    <h3 class="display text-lg font-semibold text-ink dark:text-cream">
+      {formatHref ? (
+        <a
+          href={formatHref}
+          class="underline decoration-paper-line underline-offset-4 hover:text-rust hover:decoration-rust dark:decoration-espresso-line dark:hover:text-amber dark:hover:decoration-amber"
+        >
+          {format.name}
+        </a>
+      ) : (
+        format.name
+      )}
+    </h3>
     <span class="flex items-center gap-2 text-xs text-ink-faint dark:text-cream-faint">
       {hasFieldSource && (
         <span

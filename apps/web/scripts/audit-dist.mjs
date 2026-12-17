@@ -173,6 +173,21 @@ if (notFound) {
   }
 }
 
+// ------------------------------------------------------------ format URLs
+
+// The built format pages must equal the frozen snapshot, read from the TS
+// source by regex (plain Node can't import it).
+const snapshotSrc = readFileSync(join(webRoot, 'src', 'lib', 'formatUrls.ts'), 'utf8');
+const snapshot = new Set(
+  [...snapshotSrc.matchAll(/'(\/brands\/[^']+\/formats\/[^']+\/)'/g)].map((m) => m[1]),
+);
+const builtFormats = new Set(
+  pages.map((p) => p.path).filter((path) => /^\/brands\/[^/]+\/formats\/[^/]+\/$/.test(path)),
+);
+if (snapshot.size === 0) fail('formatUrls.ts', 'no URLs found');
+for (const u of builtFormats) if (!snapshot.has(u)) fail(u, 'built but not in formatUrls.ts');
+for (const u of snapshot) if (!builtFormats.has(u)) fail(u, 'in formatUrls.ts but not built');
+
 // ------------------------------------------------------------------- icons
 
 /** Width and height from a PNG's IHDR chunk, or undefined if not a PNG. */

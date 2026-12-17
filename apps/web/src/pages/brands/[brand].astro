@@ -1,9 +1,11 @@
 ---
 import Decoder from '../../components/Decoder';
 import FormatCard from '../../components/FormatCard.astro';
+import SourceList from '../../components/SourceList.astro';
 import Base from '../../layouts/Base.astro';
 import { BRAND_GUIDES, type BrandFormat, type Source } from '../../lib/brandGuides';
 import { BRANDS } from '../../lib/brands';
+import { formatPagesFor, formatPath } from '../../lib/formatPages';
 import { KIND_LABEL, KIND_STYLE } from '../../lib/sourceKinds';
 
 export function getStaticPaths() {
@@ -17,6 +19,9 @@ const guide = BRAND_GUIDES[brandMeta?.id ?? ''];
 if (!brandMeta || !guide) {
   return Astro.redirect('/404');
 }
+
+// Format pages that exist for this brand, by format id.
+const formatHrefs = new Map(formatPagesFor(guide).map((f) => [f.id, formatPath(guide, f)]));
 
 function anchorFor(format: BrandFormat): string {
   return `f-${format.id.replace(/_/g, '-')}`;
@@ -214,7 +219,7 @@ const breadcrumbJsonLd = {
             <div class="flex flex-col gap-4">
               <h3 class="display text-xl font-medium text-ink dark:text-cream">{era}</h3>
               {primary.map((f) => (
-                <FormatCard brandId={brandMeta.id} brandSlug={brandMeta.slug} format={f} />
+                <FormatCard brandId={brandMeta.id} brandSlug={brandMeta.slug} format={f} formatHref={formatHrefs.get(f.id)} />
               ))}
               {variants.length > 0 && (
                 <details class="group rounded-md border border-dashed border-paper-line px-4 py-2 dark:border-espresso-line open:border-solid">
@@ -223,7 +228,7 @@ const breadcrumbJsonLd = {
                   </summary>
                   <div class="flex flex-col gap-3">
                     {variants.map((f) => (
-                      <FormatCard brandId={brandMeta.id} brandSlug={brandMeta.slug} format={f} />
+                      <FormatCard brandId={brandMeta.id} brandSlug={brandMeta.slug} format={f} formatHref={formatHrefs.get(f.id)} />
                     ))}
                   </div>
                 </details>
@@ -236,7 +241,7 @@ const breadcrumbJsonLd = {
           <div class="flex flex-col gap-4">
             <h3 class="display text-xl font-medium text-ink dark:text-cream">Other formats</h3>
             {unassigned.map((f) => (
-              <FormatCard brandId={brandMeta.id} brandSlug={brandMeta.slug} format={f} />
+              <FormatCard brandId={brandMeta.id} brandSlug={brandMeta.slug} format={f} formatHref={formatHrefs.get(f.id)} />
             ))}
           </div>
         )}
@@ -244,7 +249,7 @@ const breadcrumbJsonLd = {
     ) : (
       <div class="mt-6 flex flex-col gap-4">
         {splitByPriority(guide.formats).primary.map((f) => (
-          <FormatCard brandId={brandMeta.id} brandSlug={brandMeta.slug} format={f} />
+          <FormatCard brandId={brandMeta.id} brandSlug={brandMeta.slug} format={f} formatHref={formatHrefs.get(f.id)} />
         ))}
         {splitByPriority(guide.formats).variants.length > 0 && (
           <details class="group rounded-md border border-dashed border-paper-line px-4 py-2 dark:border-espresso-line open:border-solid">
@@ -253,7 +258,7 @@ const breadcrumbJsonLd = {
             </summary>
             <div class="flex flex-col gap-3">
               {splitByPriority(guide.formats).variants.map((f) => (
-                <FormatCard brandId={brandMeta.id} brandSlug={brandMeta.slug} format={f} />
+                <FormatCard brandId={brandMeta.id} brandSlug={brandMeta.slug} format={f} formatHref={formatHrefs.get(f.id)} />
               ))}
             </div>
           </details>
@@ -289,34 +294,7 @@ const breadcrumbJsonLd = {
         <strong>Note on source quality:</strong> {guide.sourceNote}
       </p>
     )}
-    <ul class="mt-4 flex flex-col gap-3 text-sm">
-      {
-        guide.sources.map((s) => (
-          <li class="flex flex-col gap-1">
-            <div class="flex flex-wrap items-center gap-2">
-              {s.url ? (
-                <a
-                  href={s.url}
-                  rel="noopener external"
-                  class="font-medium text-ink underline underline-offset-2 hover:text-rust dark:text-cream dark:hover:text-amber"
-                >
-                  {s.label}
-                </a>
-              ) : (
-                <span class="font-medium text-ink dark:text-cream">{s.label}</span>
-              )}
-              <span
-                data-source-kind={s.kind}
-                class={`inline-block rounded px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide ${KIND_STYLE[s.kind]}`}
-              >
-                {KIND_LABEL[s.kind]}
-              </span>
-            </div>
-            {s.note && <p class="text-ink-soft dark:text-cream-soft">{s.note}</p>}
-          </li>
-        ))
-      }
-    </ul>
+    <SourceList sources={guide.sources} />
     <p class="mt-5 border-t border-paper-line pt-3 text-xs text-ink-faint dark:border-espresso-line dark:text-cream-faint">
       Every format rule on this page traces back to at least one of the sources above, or to a
       format-specific source on its card.

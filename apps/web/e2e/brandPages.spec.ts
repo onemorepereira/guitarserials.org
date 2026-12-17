@@ -84,4 +84,61 @@ test.describe('Brand pages', () => {
     await expect(page).toHaveURL(/\/brands\/gibson\/$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Gibson' })).toBeVisible();
   });
+
+  test('a format page renders its sections, breadcrumb and decode link', async ({ page }) => {
+    await page.goto('/brands/gibson/formats/yddd-ybrrr/');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Gibson 9-digit YDDDYBRRR serial numbers' }),
+    ).toBeVisible();
+    const crumbs = page.getByRole('navigation', { name: 'Breadcrumb' });
+    await expect(crumbs.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/');
+    await expect(crumbs.getByRole('link', { name: 'Gibson' })).toHaveAttribute(
+      'href',
+      '/brands/gibson/',
+    );
+    for (const h2 of [
+      'How to read it',
+      'Worked example',
+      'Watch out for',
+      'Where to find it',
+      'Sources',
+      'Other Gibson formats',
+    ]) {
+      await expect(page.getByRole('heading', { level: 2, name: h2 })).toBeVisible();
+    }
+    await expect(page.getByTestId('example-decode')).toContainText('Built 2012-03-02');
+    await expect(page.getByTestId('example-decode')).toContainText('gibson_yddd_ybrrr');
+    await expect(page.getByRole('link', { name: /Decode your own/ })).toHaveAttribute(
+      'href',
+      '/brands/gibson/?s=106220123&b=gibson#decode',
+    );
+    await expect(page.getByRole('link', { name: /All Gibson formats/ })).toHaveAttribute(
+      'href',
+      '/brands/gibson/',
+    );
+  });
+
+  test('a no-year format page says the serial has no year', async ({ page }) => {
+    await page.goto('/brands/gibson/formats/pre1977/');
+    await expect(page.getByTestId('no-year')).toContainText("This format doesn't encode the year");
+  });
+
+  test('the Gibson YDDDYBRRR card links to its format page', async ({ page }) => {
+    await page.goto('/brands/gibson/');
+    await expect(page.locator('#f-gibson-yddd-ybrrr h3 a')).toHaveAttribute(
+      'href',
+      '/brands/gibson/formats/yddd-ybrrr/',
+    );
+  });
+
+  test('a format page fits a 375px screen and renders in dark theme', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto('/brands/gibson/formats/yddd-ybrrr/');
+    await expect(page.locator('html')).toHaveClass(/dark/);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBe(0);
+  });
 });

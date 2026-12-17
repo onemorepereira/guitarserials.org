@@ -1,0 +1,228 @@
+---
+import { matchSerial } from '@guitarserials/core';
+import SourceList from '../../../../components/SourceList.astro';
+import Base from '../../../../layouts/Base.astro';
+import { BRAND_GUIDES, type BrandFormat, type BrandGuide } from '../../../../lib/brandGuides';
+import { BRANDS, type BrandMeta } from '../../../../lib/brands';
+import { FORMAT_DESCRIPTIONS } from '../../../../lib/formatDescriptions';
+import {
+  formatDescription,
+  formatH1,
+  formatPagesFor,
+  formatPath,
+  formatSlug,
+  formatTitle,
+  shortName,
+} from '../../../../lib/formatPages';
+import { SITE_DATA_YEAR } from '../../../../lib/siteDataYear';
+import { tryItHref } from '../../../../lib/tryIt';
+
+interface Props {
+  brandMeta: BrandMeta;
+  guide: BrandGuide;
+  format: BrandFormat;
+}
+
+export function getStaticPaths() {
+  return BRANDS.flatMap((brandMeta) => {
+    const guide = BRAND_GUIDES[brandMeta.id];
+    if (!guide) return [];
+    return formatPagesFor(guide).map((format) => ({
+      params: { brand: brandMeta.slug, format: formatSlug(format.id, guide.id) },
+      props: { brandMeta, guide, format },
+    }));
+  });
+}
+
+const { brandMeta, guide, format } = Astro.props;
+const label = brandMeta.seoLabel ?? brandMeta.label;
+const SITE = 'https://guitarserials.org';
+
+/*
+ * Build-time decode of the worked example, pinned to SITE_DATA_YEAR so the
+ * page doesn't change with the clock. An example that doesn't decode to this
+ * very format fails the build: the page must never show another format's
+ * reading.
+ */
+const decoded = matchSerial(format.example, brandMeta.id, {
+  todayYear: SITE_DATA_YEAR,
+  ...(format.exampleYear !== undefined ? { listingYear: format.exampleYear } : {}),
+  ...(format.exampleModelHint !== undefined ? { modelHint: format.exampleModelHint } : {}),
+});
+if (!decoded || decoded.brandFormat !== format.id) {
+  throw new Error(
+    `Format page ${format.id}: example ${format.example} decodes to ${decoded?.brandFormat ?? 'nothing'}`,
+  );
+}
+const pad = (n: number) => String(n).padStart(2, '0');
+const builtOn =
+  decoded.decodedYear === null
+    ? null
+    : [
+        String(decoded.decodedYear),
+        ...(decoded.decodedMonth ? [pad(decoded.decodedMonth)] : []),
+        ...(decoded.decodedMonth && decoded.decodedDay ? [pad(decoded.decodedDay)] : []),
+      ].join('-');
+
+// Sibling format pages: same era first, then the rest, in guide order.
+const siblings = formatPagesFor(guide).filter((f) => f.id !== format.id);
+siblings.sort((a, b) => Number(b.era === format.era) - Number(a.era === format.era));
+
+const sources = format.sources && format.sources.length > 0 ? format.sources : guide.sources;
+const title = formatTitle(label, format);
+const description = formatDescription(label, format);
+const h1 = formatH1(label, format);
+const brandPath = `/brands/${brandMeta.slug}/`;
+
+const breadcrumbJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE}/` },
+    { '@type': 'ListItem', position: 2, name: brandMeta.label, item: SITE + brandPath },
+    {
+      '@type': 'ListItem',
+      position: 3,
+      name: shortName(format),
+      item: SITE + formatPath(guide, format),
+    },
+  ],
+};
+---
+
+<Base title={title} description={description}>
+  <script
+    slot="head"
+    is:inline
+    type="application/ld+json"
+    set:html={JSON.stringify(breadcrumbJsonLd)}
+  />
+
+  <nav
+    aria-label="Breadcrumb"
+    class="mb-6 text-xs uppercase tracking-wide text-ink-faint dark:text-cream-faint"
+  >
+    <a href="/" class="hover:text-rust dark:hover:text-amber">Home</a>
+    <span class="mx-2" aria-hidden="true">/</span>
+    <a href={brandPath} class="hover:text-rust dark:hover:text-amber">{brandMeta.label}</a>
+    <span class="mx-2" aria-hidden="true">/</span>
+    <span class="text-ink-soft dark:text-cream-soft" aria-current="page">{shortName(format)}</span>
+  </nav>
+
+  <header class="flex flex-col gap-3">
+    <h1 class="display text-4xl font-semibold leading-[1.1] text-ink md:text-5xl dark:text-cream">
+      {h1}
+    </h1>
+    <p class="text-sm text-ink-faint dark:text-cream-faint" data-testid="format-years">
+      {format.yearRange}{format.era && <> · {format.era}</>}
+    </p>
+  </header>
+
+  <section class="mt-10 max-w-3xl">
+    <h2 class="display border-b border-paper-line pb-2 text-2xl font-medium italic text-ink dark:border-espresso-line dark:text-cream">
+      How to read it
+    </h2>
+    <p class="mt-4 leading-relaxed text-ink-soft dark:text-cream-soft">{format.rule}</p>
+  </section>
+
+  <section class="mt-10 max-w-3xl" data-testid="worked-example">
+    <h2 class="display border-b border-paper-line pb-2 text-2xl font-medium italic text-ink dark:border-espresso-line dark:text-cream">
+      Worked example
+    </h2>
+    <div class="mt-4 flex flex-wrap items-center gap-3">
+      <code class="break-all rounded bg-paper-sunken px-2 py-1 font-mono text-base text-ink dark:bg-espresso-sunken dark:text-cream">
+        {format.example}
+      </code>
+      <span class="text-ink-faint dark:text-cream-faint" aria-hidden="true">→</span>
+      {builtOn ? (
+        <span class="text-ink-soft dark:text-cream-soft" data-testid="example-decode">
+          Built {builtOn} · format <code class="font-mono text-sm">{format.id}</code> ·{' '}
+          {decoded.confidenceTier}
+        </span>
+      ) : (
+        <span class="text-ink-soft dark:text-cream-soft" data-testid="example-decode">
+          Format <code class="font-mono text-sm">{format.id}</code> · {decoded.confidenceTier}
+        </span>
+      )}
+    </div>
+    {builtOn && format.exampleYear !== undefined && (
+      <p class="mt-2 text-sm text-ink-faint dark:text-cream-faint">
+        Decoded with a listing year of {format.exampleYear}, as the decoder does when you give it one.
+      </p>
+    )}
+    {!builtOn && (
+      <p class="mt-3 text-sm text-ink-soft dark:text-cream-soft" data-testid="no-year">
+        This format doesn't encode the year — {FORMAT_DESCRIPTIONS[format.id] ?? format.rule}
+      </p>
+    )}
+    <p class="mt-4">
+      <a
+        href={tryItHref(brandMeta.slug, brandMeta.id, format)}
+        class="text-rust underline underline-offset-2 hover:text-rust-strong dark:text-amber dark:hover:text-amber-strong"
+      >
+        Decode your own →
+      </a>
+    </p>
+  </section>
+
+  {format.gotchas && format.gotchas.length > 0 && (
+    <section class="mt-10 max-w-3xl">
+      <h2 class="display border-b border-paper-line pb-2 text-2xl font-medium italic text-ink dark:border-espresso-line dark:text-cream">
+        Watch out for
+      </h2>
+      <ul class="mt-4 list-disc space-y-2 pl-5 text-ink-soft dark:text-cream-soft">
+        {format.gotchas.map((g) => <li>{g}</li>)}
+      </ul>
+    </section>
+  )}
+
+  <section class="mt-10 max-w-3xl">
+    <h2 class="display border-b border-paper-line pb-2 text-2xl font-medium italic text-ink dark:border-espresso-line dark:text-cream">
+      Where to find it
+    </h2>
+    <p class="mt-4 text-ink-soft dark:text-cream-soft">{guide.findSerial.intro}</p>
+    <p class="mt-3">
+      <a
+        href={`${brandPath}#find-serial`}
+        class="text-rust underline underline-offset-2 hover:text-rust-strong dark:text-amber dark:hover:text-amber-strong"
+      >
+        Where {brandMeta.label} puts the serial →
+      </a>
+    </p>
+  </section>
+
+  <section
+    id="sources"
+    class="mt-10 max-w-3xl rounded-md border border-paper-line bg-paper-raised px-5 py-5 dark:border-espresso-line dark:bg-espresso-raised"
+  >
+    <h2 class="display text-xl font-medium italic text-ink dark:text-cream">Sources</h2>
+    <SourceList sources={sources} />
+  </section>
+
+  <section class="mt-10 max-w-3xl">
+    <h2 class="display border-b border-paper-line pb-2 text-2xl font-medium italic text-ink dark:border-espresso-line dark:text-cream">
+      Other {brandMeta.label} formats
+    </h2>
+    <ul class="mt-4 flex flex-col gap-2">
+      {siblings.map((f) => (
+        <li class="flex flex-wrap items-baseline justify-between gap-x-4">
+          <a
+            href={formatPath(guide, f)}
+            class="text-ink underline decoration-paper-line underline-offset-4 hover:text-rust hover:decoration-rust dark:text-cream dark:decoration-espresso-line dark:hover:text-amber"
+          >
+            {shortName(f)}
+          </a>
+          <span class="text-xs text-ink-faint dark:text-cream-faint">{f.yearRange}</span>
+        </li>
+      ))}
+      <li class="mt-2">
+        <a
+          href={brandPath}
+          class="text-rust underline underline-offset-2 hover:text-rust-strong dark:text-amber dark:hover:text-amber-strong"
+        >
+          All {brandMeta.label} formats →
+        </a>
+      </li>
+    </ul>
+  </section>
+</Base>

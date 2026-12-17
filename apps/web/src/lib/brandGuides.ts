@@ -53,6 +53,18 @@ export interface BrandFormat {
    * common path stays scannable.
    */
   primary?: boolean;
+  /**
+   * Hand-written <title> for the format page, used when the default
+   * "<label> <name> serial numbers" is over 60 characters.
+   */
+  seoTitle?: string;
+  /** Hand-written meta description for the format page (70–160 chars). */
+  metaDescription?: string;
+  /**
+   * Name used in the format page h1, its description and sibling links,
+   * when dropping the trailing parenthetical from `name` loses meaning.
+   */
+  h1Name?: string;
 }
 
 export interface SerialLocation {
@@ -134,6 +146,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
       },
       {
         id: 'gibson_yddd_ybrrr',
+        seoTitle: 'Gibson 9-digit YDDDYBRRR serial numbers',
         name: '9-digit YDDDYBRRR (2005–2014, mid-2019+)',
         yearRange: '2005–2014, mid-2019+',
         example: '106220123',
@@ -145,6 +158,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
       },
       {
         id: 'gibson_yy_sequential',
+        seoTitle: 'Gibson 9-digit YYNNNNNNN serials (2014–2019)',
         name: '9-digit YYNNNNNNN simplified (2014–mid-2019)',
         yearRange: '2014–mid-2019',
         example: '150000123',
@@ -250,6 +264,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
       },
       {
         id: 'gibson_heritage',
+        seoTitle: 'Gibson Heritage series serial numbers (1981–1983)',
         name: 'Heritage series batch letter + 3 digits (1981–1983)',
         yearRange: '1981–1983',
         example: 'A185',
@@ -288,6 +303,8 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
       },
       {
         id: 'gibson_pre1961',
+        h1Name: 'Junior/Special/Melody Maker 4-digit',
+        seoTitle: 'Gibson late-1950s 4-digit short serial numbers',
         name: 'Late-1958+ 4-digit short serial (Junior/Special/Melody Maker)',
         yearRange: '1958–1960',
         example: '6370',
@@ -312,6 +329,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
       },
       {
         id: 'gibson_lp_classic_1989_1999',
+        seoTitle: 'Les Paul Classic serial numbers (1989–1999)',
         name: 'Les Paul Classic ink-stamped (1989–1999)',
         yearRange: '1989–1999',
         example: '59239',
@@ -401,6 +419,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
     formats: [
       {
         id: 'gibson_cs',
+        h1Name: 'CS-prefix CSYRRRR',
         name: 'CS-prefix (CSYRRRR)',
         yearRange: '1993+',
         example: 'CS10845',
@@ -413,6 +432,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
       },
       {
         id: 'gibson_cs_yyrrrr',
+        seoTitle: 'Gibson Custom Shop CSYYRRRR serial numbers',
         name: 'CSYYRRRR (6-digit, year in first 2)',
         yearRange: '1993+',
         example: 'CS202150',
@@ -424,6 +444,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
       },
       {
         id: 'gibson_cs_historic',
+        seoTitle: 'Gibson Historic Reissue serial numbers',
         name: 'Historic Reissue (5–6 digit numeric)',
         yearRange: '1993+',
         example: '991234',
@@ -446,6 +467,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
       },
       {
         id: 'gibson_cs_year_first',
+        seoTitle: 'Gibson Custom Shop Y0NNNN serials (SG, Firebird)',
         name: 'Year-first Y0NNNN (SG, Firebird, Les Paul Custom)',
         yearRange: '1993+',
         example: '401115',
@@ -467,6 +489,8 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
       },
       {
         id: 'gibson_cs_y9',
+        seoTitle: 'Early Gibson Custom Shop Y9NNN serials (1995–1998)',
+        h1Name: 'early Y9NNN(N)',
         name: 'Early Custom Shop Y9NNN(N) (1995–1998)',
         yearRange: '1995–1998',
         example: '59123',
@@ -494,6 +518,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
       },
       {
         id: 'gibson_cs_g0',
+        seoTitle: "Gibson G0 '60 Les Paul run serial numbers",
         name: "G0 Guitar Center '60 Les Paul run",
         yearRange: '2002+',
         example: 'G051234',
@@ -520,6 +545,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
       },
       {
         id: 'gibson_cs_artist',
+        seoTitle: 'Gibson Custom Shop artist and limited-run serials',
         name: 'Artist / limited-edition runs',
         yearRange: 'Any',
         example: 'JP1234',
@@ -538,6 +564,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
       },
       {
         id: 'gibson_cs_es_reissue',
+        seoTitle: 'Gibson Custom Shop ES F-hole label serial numbers',
         name: 'ES F-hole label (A2–A5, A8/A9 prefix)',
         yearRange: 'Any (A2–A5: 1995+)',
         example: 'A80001',
@@ -719,6 +746,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
       },
       {
         id: 'fender_icf',
+        h1Name: 'ICF-prefix Indonesia',
         name: 'ICF-prefix (Indonesia)',
         yearRange: '2009+',
         example: 'ICF21123456',
@@ -743,6 +771,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
       },
       {
         id: 'fender_le_limited_edition',
+        h1Name: 'LE-prefix Limited Edition',
         name: 'LE-prefix (Limited Edition runs)',
         yearRange: 'Varies',
         example: 'LE01234',
@@ -773,6 +802,8 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
       },
       {
         id: 'fender_avri_v_prefix',
+        seoTitle: 'Fender V-prefix AVRI serial numbers',
+        h1Name: 'V-prefix American Vintage Reissue',
         name: 'V-prefix (AVRI, American Vintage Reissue)',
         yearRange: '1982+',
         example: 'V1612345',
@@ -790,6 +821,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
       },
       {
         id: 'fender_cs_masterbuilt',
+        h1Name: 'HR-prefix Masterbuilt',
         name: 'HR-prefix (Custom Shop Masterbuilt)',
         yearRange: 'Any',
         example: 'HR12345',
@@ -871,6 +903,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
       },
       {
         id: 'fender_neckplate',
+        seoTitle: 'Fender 8-digit bare neck-plate serial numbers',
         name: '8-digit bare neck-plate (legacy / ambiguous)',
         yearRange: 'Rare',
         example: '12345678',
@@ -945,6 +978,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
     formats: [
       {
         id: 'prs_core_pre2008',
+        seoTitle: 'PRS Core set-neck serial numbers (1985–2007)',
         name: 'Core set-neck pre-2008 single-digit year (1985–2007)',
         yearRange: '1985–2007',
         example: '523000',
@@ -985,6 +1019,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
       },
       {
         id: 'prs_core_6digit',
+        seoTitle: 'PRS Core 6-digit serials with no year prefix',
         name: 'Core 6-digit sequence without its year prefix',
         yearRange: '2005+',
         example: '418292',
@@ -1184,6 +1219,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
     formats: [
       {
         id: 'heritage_single',
+        h1Name: 'single-letter B–Z',
         name: 'Single-letter (B–Z)',
         yearRange: '1985–2009',
         example: 'H12345',
@@ -1208,6 +1244,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
       },
       {
         id: 'heritage_double',
+        h1Name: 'double-letter AA–AP',
         name: 'Double-letter (AA–AP)',
         yearRange: '2010–2025',
         example: 'AA12345',
@@ -1349,6 +1386,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
       },
       {
         id: 'ibanez_japan_f',
+        h1Name: 'Fujigen F-prefix Japan',
         name: 'Fujigen F-prefix (Japan)',
         yearRange: '1987+',
         example: 'F9825445',
@@ -1415,6 +1453,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
       },
       {
         id: 'ibanez_korea_world',
+        seoTitle: 'Ibanez W-prefix serials (World, Korea)',
         name: 'W-prefix Korea (World Musical Instrument Co.)',
         yearRange: '1999–2008',
         example: 'WY21234',
@@ -1488,6 +1527,8 @@ BRAND_GUIDES.gretsch = {
   formats: [
     {
       id: 'gretsch_modern',
+      h1Name: 'modern factory-code',
+      seoTitle: 'Gretsch modern serial numbers (2003+)',
       name: 'Modern (2003+) — factory + YY + MM + seq',
       yearRange: '2003+',
       example: 'JT07115922',
@@ -1605,6 +1646,7 @@ BRAND_GUIDES.rickenbacker = {
     },
     {
       id: 'rickenbacker_1960_jk_jl',
+      seoTitle: 'Rickenbacker JK / JL serial numbers (1960)',
       name: 'JK / JL transition (Nov–Dec 1960)',
       yearRange: '1960',
       example: 'JK123',
@@ -1615,6 +1657,8 @@ BRAND_GUIDES.rickenbacker = {
     },
     {
       id: 'rickenbacker_1961_1986',
+      seoTitle: 'Rickenbacker serial numbers, 1961–1986',
+      h1Name: 'year letter + month letter',
       name: '1961–1986 (year letter + month letter)',
       yearRange: '1961–1986',
       example: 'AB1234',
@@ -1633,6 +1677,7 @@ BRAND_GUIDES.rickenbacker = {
     },
     {
       id: 'rickenbacker_1996_plus',
+      h1Name: 'M–Y month letter',
       name: '1996+ (M–Y month letters)',
       yearRange: '1997+',
       example: 'M0001',
@@ -1686,6 +1731,8 @@ BRAND_GUIDES.jackson = {
   formats: [
     {
       id: 'jackson_modern_import',
+      h1Name: 'modern import',
+      seoTitle: 'Jackson modern import serial numbers (2013+)',
       name: 'Modern import (2013+) — factory + YY + seq',
       yearRange: '2013+',
       example: 'ICJ1500001',
@@ -1707,6 +1754,7 @@ BRAND_GUIDES.jackson = {
     },
     {
       id: 'jackson_mij_professional',
+      seoTitle: 'Jackson MIJ Professional serials (1990–1995)',
       name: 'Made-in-Japan Professional (1990–1995)',
       yearRange: '1990–1995',
       example: '412345',
@@ -2293,6 +2341,7 @@ BRAND_GUIDES.esp = {
     },
     {
       id: 'esp_pre2000_japan',
+      seoTitle: 'ESP Japan date-coded serial numbers (pre-2000)',
       name: 'Pre-2000 Japan date-coded (DDMMYNNN)',
       yearRange: '1975–1999',
       example: '25055012',
@@ -2429,6 +2478,8 @@ BRAND_GUIDES.yamaha = {
   formats: [
     {
       id: 'yamaha_indonesia',
+      seoTitle: 'Yamaha Indonesia serial numbers (2001+)',
+      h1Name: 'Indonesia three letters + day + unit',
       name: 'Three letters + day + unit (Indonesia, 2001+)',
       yearRange: '2001+',
       example: 'HPI170112',
@@ -2442,6 +2493,8 @@ BRAND_GUIDES.yamaha = {
     },
     {
       id: 'yamaha_japan',
+      seoTitle: 'Yamaha Japan serial numbers (2001+)',
+      h1Name: 'Japan three letters + unit + code',
       name: 'Three letters + unit + code (Japan, 2001+)',
       yearRange: '2001+',
       example: 'QPX021B',
