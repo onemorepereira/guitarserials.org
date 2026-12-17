@@ -125,11 +125,48 @@ test('apex root is rewritten to /index.html', () => {
   assert.equal(result.uri, '/index.html');
 });
 
-test('apex without trailing slash → 301 to the slash form, relative, query kept', () => {
-  assertRedirect(run({ uri: '/brands/gibson' }), '/brands/gibson/');
+test('apex without trailing slash → absolute 301 to the slash form, query kept', () => {
+  assertRedirect(run({ uri: '/brands/gibson' }), 'https://guitarserials.org/brands/gibson/');
   assertRedirect(
     run({ uri: '/brands/gibson', querystring: { s: { value: 'A%20B' } } }),
-    '/brands/gibson/?s=A%20B',
+    'https://guitarserials.org/brands/gibson/?s=A%20B',
+  );
+});
+
+test('no open redirect: leading slashes never yield another host', () => {
+  for (const uri of [
+    '//evil.com',
+    '//2130706433',
+    '//evil%E3%80%82com',
+    '///evil.com',
+    '//evil。com',
+  ]) {
+    const result = run({ uri });
+    // Dotted paths aren't redirected at all (they pass through to S3 → 404).
+    if (result.statusCode === undefined) continue;
+    const loc = result.headers.location.value;
+    assert.equal(new URL(loc).host, 'guitarserials.org', `${uri} → ${loc}`);
+    assert.ok(
+      loc.startsWith('https://guitarserials.org/') &&
+        !loc.startsWith('https://guitarserials.org//'),
+      loc,
+    );
+  }
+  for (const uri of ['//evil.com', '/\\evil.com']) {
+    const loc = run({ uri, host: 'www.guitarserials.org' }).headers.location.value;
+    assert.equal(new URL(loc).host, 'guitarserials.org', `www ${uri} → ${loc}`);
+  }
+});
+
+test('decoded query values cannot inject headers or change URL structure', () => {
+  const loc = run({
+    uri: '/brands/gibson',
+    querystring: { a: { value: 'x\r\nSet-Cookie: p=1' }, 'k#': { value: 'v&w' } },
+  }).headers.location.value;
+  assert.ok(!/[\r\n ]/.test(loc), loc);
+  assert.equal(
+    loc,
+    'https://guitarserials.org/brands/gibson/?a=x%0D%0ASet-Cookie:%20p=1&k%23=v%26w',
   );
 });
 

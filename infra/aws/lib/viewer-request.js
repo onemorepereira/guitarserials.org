@@ -7,16 +7,27 @@
 //    Location (no open redirect).
 // 2. Extensionless path without a trailing slash -> 301 to the slash form,
 //    query kept. The slash form is the canonical URL.
+//
+// Every redirect is absolute to the hard-coded apex, and leading slashes are
+// collapsed. A relative Location built from the raw path was an open redirect:
+// '//evil。com' or '//2130706433' became a scheme-relative URL to another host.
 // 3. /folder/ -> /folder/index.html, because S3 behind OAC can't resolve index
 //    documents on its own.
 //
-// Query values are passed through unchanged, on the assumption that CloudFront
-// hands them to the function still percent-encoded (re-encoding would then
-// double-encode). AWS's event-structure doc doesn't say either way; the live
-// check after deploy is `curl -I 'https://www.guitarserials.org/brands/gibson/?s=A%20B'`.
+// Query keys and values keep their existing %XX escapes (so an already-encoded
+// value is never double-encoded), but any ASCII control character, space, or
+// URL delimiter (" # & < > \ ^ ` { | }) is percent-encoded, so a decoded value
+// can't inject a header line or change the URL's structure. AWS's
+// event-structure doc doesn't say whether values arrive encoded; the live check
+// after deploy is `curl -I 'https://www.guitarserials.org/brands/gibson/?s=A%20B'`.
 
 const APEX = 'https://guitarserials.org';
 const REDIRECT_CACHE_CONTROL = 'public, max-age=604800';
+
+function escapeQueryPart(s) {
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are exactly what must be escaped (header injection)
+  return String(s).replace(/[\x00-\x20"#&<>\\^`{|}\x7f]/g, (c) => encodeURIComponent(c));
+}
 
 function queryString(querystring) {
   const pairs = [];
@@ -26,10 +37,10 @@ function queryString(querystring) {
     const param = querystring[key];
     if (param.multiValue && param.multiValue.length > 0) {
       for (let j = 0; j < param.multiValue.length; j++) {
-        pairs.push(`${key}=${param.multiValue[j].value}`);
+        pairs.push(`${escapeQueryPart(key)}=${escapeQueryPart(param.multiValue[j].value)}`);
       }
     } else {
-      pairs.push(`${key}=${param.value}`);
+      pairs.push(`${escapeQueryPart(key)}=${escapeQueryPart(param.value)}`);
     }
   }
   return pairs.length > 0 ? `?${pairs.join('&')}` : '';
@@ -51,13 +62,13 @@ function handler(event) {
   const uri = req.uri;
   const host = req.headers.host ? req.headers.host.value.toLowerCase() : '';
   const needsSlash = !uri.endsWith('/') && uri.indexOf('.') < 0;
-  const target = needsSlash ? `${uri}/` : uri;
+  const target = (needsSlash ? `${uri}/` : uri).replace(/^\/+/, '/');
 
   if (host.startsWith('www.')) {
     return redirect(APEX + target + queryString(req.querystring));
   }
   if (needsSlash) {
-    return redirect(target + queryString(req.querystring));
+    return redirect(APEX + target + queryString(req.querystring));
   }
   if (uri.endsWith('/')) {
     req.uri = `${uri}index.html`;
