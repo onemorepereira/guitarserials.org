@@ -70,16 +70,16 @@ These steps assume you already registered `guitarserials.org` and created a Rout
 
 The CSP lives here (`lib/csp.mjs`) and is deployed by hand; the web deploys itself on merge. Each half alone breaks fonts, so the switch to self-hosted fonts ships in three steps:
 
-1. **CDK, transitional.** From the commit "csp: allow self fonts (transitional)", before the web PR merges:
+1. **CDK, transitional.** From the commit "feat(infra): www-to-apex 301, query-preserving redirects, transitional CSP, …" (tagged `infra-csp-transitional`, so it stays reachable after a squash merge), before the web PR merges:
    ```sh
    cd infra/aws
    AWS_REGION=us-east-1 HOSTED_ZONE_ID=Z01234567ABCDEFGHIJKL pnpm exec cdk deploy
    ```
    This allows `font-src 'self' https://fonts.gstatic.com` and `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com`, and ships the www → apex redirect. Check it live: `curl -sI https://guitarserials.org/ | grep -i content-security-policy` and `curl -sI https://www.guitarserials.org/brands/gibson` (one 301 to `https://guitarserials.org/brands/gibson/`).
 2. **Web.** Merge the PR. `deploy.yml` ships the self-hosted fonts; its CSP pre-flight refuses to sync if the live CSP's `font-src` doesn't allow `'self'` yet.
-3. **CDK, final.** Once the web is live, deploy again from the commit "csp: drop Google font hosts" (same command). The CSP then lists no Google hosts.
+3. **CDK, final.** Once the web is live, deploy again from `main`, whose tip includes "feat(infra): final CSP without Google font hosts" (same command). The CSP then lists no Google hosts.
 
-**Rollback.** Never `cdk deploy` a commit from before step 1: it restores the Google-only `font-src`, which breaks the self-hosted fonts and makes the deploy pre-flight block every web deploy. To undo only the redirect function, commit a revert of `lib/viewer-request.js` on top of the current CSP and deploy that. To roll the web back after step 3, first deploy the step-1 commit (Google fonts allowed again), then revert the web.
+**Rollback.** Never `cdk deploy` a commit from before step 1: it restores the Google-only `font-src`, which breaks the self-hosted fonts and makes the deploy pre-flight block every web deploy. To undo only the redirect function, commit a revert of `lib/viewer-request.js` on top of the current CSP and deploy that. To roll the web back after step 3, first deploy the step-1 commit (`git checkout infra-csp-transitional`; Google fonts allowed again), then revert the web.
 
 ## Design notes
 
