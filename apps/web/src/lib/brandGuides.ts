@@ -395,7 +395,7 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
       {
         id: 'gibson_cs_yyrrrr',
         name: 'CSYYRRRR (6-digit, year in first 2)',
-        yearRange: '1993–2029',
+        yearRange: '1993+',
         example: 'CS202150',
         exampleYear: 2020,
         rule: 'A 6-digit variant where the first two digits are the 2-digit year and the remaining four are the sequential rank.',
