@@ -100,7 +100,37 @@ const indexable = pages.filter((p) => !p.noindex && !p.redirectStub);
 
 // ------------------------------------------------------- every-page checks
 
+const URL_KEYS = new Set(['url', 'item', 'logo', 'image', '@id', 'sameAs', 'target']);
+/** Every URL-valued string in a JSON-LD value that is not absolute. */
+function relativeUrls(value, key = '') {
+  if (Array.isArray(value)) return value.flatMap((v) => relativeUrls(v, key));
+  if (value && typeof value === 'object') {
+    return Object.entries(value).flatMap(([k, v]) => relativeUrls(v, k));
+  }
+  if (typeof value === 'string' && URL_KEYS.has(key) && !/^https:\/\//.test(value)) {
+    return [`${key}=${value}`];
+  }
+  return [];
+}
+
 for (const p of allPages) {
+  for (const href of p.canonicals) {
+    if (!/^https:\/\//.test(href)) fail(p.path, `canonical is not absolute: ${href}`);
+    if (href.includes('#')) fail(p.path, `canonical has a fragment: ${href}`);
+  }
+  for (const block of p.jsonLd) {
+    let data;
+    try {
+      data = JSON.parse(block);
+    } catch (e) {
+      fail(p.path, `JSON-LD does not parse: ${e.message}`);
+      continue;
+    }
+    for (const r of relativeUrls(data)) fail(p.path, `JSON-LD URL is not absolute: ${r}`);
+    if (data['@type'] === 'WebSite' && data.potentialAction) {
+      fail(p.path, 'WebSite JSON-LD still has potentialAction');
+    }
+  }
   if (/fonts\.googleapis\.com|fonts\.gstatic\.com/.test(p.html)) {
     fail(p.path, 'references a Google Fonts host');
   }

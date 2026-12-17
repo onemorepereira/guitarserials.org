@@ -16,7 +16,7 @@ test.describe('SEO / social metadata', () => {
       'summary_large_image',
     );
 
-    // Home ships two JSON-LD blocks: WebSite (with SearchAction) and Organization.
+    // Home ships two JSON-LD blocks: WebSite (no SearchAction) and Organization.
     const blocks = await page.locator('script[type="application/ld+json"]').allTextContents();
     expect(blocks.length).toBeGreaterThanOrEqual(2);
     const parsed = blocks.map((b) => JSON.parse(b));
@@ -24,7 +24,8 @@ test.describe('SEO / social metadata', () => {
     expect(types).toContain('WebSite');
     expect(types).toContain('Organization');
     const website = parsed.find((p) => p['@type'] === 'WebSite');
-    expect(website.potentialAction['@type']).toBe('SearchAction');
+    expect(website.potentialAction).toBeUndefined();
+    expect(website.url).toBe('https://guitarserials.org/');
     const org = parsed.find((p) => p['@type'] === 'Organization');
     expect(org.logo).toBeTruthy();
     expect(org.sameAs.some((s: string) => s.includes('github.com'))).toBe(true);
@@ -67,6 +68,14 @@ test.describe('SEO / social metadata', () => {
     expect(families.code).toMatch(/^"?JetBrains Mono-[0-9a-f]+"?,/);
     const html = await page.content();
     expect(html).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
+  });
+
+  test('find-serial stubs are noindex with no canonical', async ({ request }) => {
+    const res = await request.get('/brands/fender/find-serial/');
+    const html = await res.text();
+    expect(html).toMatch(/<meta name="robots" content="noindex"/);
+    expect(html).not.toMatch(/rel="canonical"/);
+    expect(html).toMatch(/http-equiv="refresh"/);
   });
 
   test('methodology + about pages carry BreadcrumbList JSON-LD', async ({ page }) => {
