@@ -103,6 +103,39 @@ describe('Yamaha serials (2001+)', () => {
     expect(decode('HPN153090', 2026)!.confidenceTier).toBe('rejected');
   });
 
+  describe('impossible dates are rejected', () => {
+    it('a year after todayYear: IPX021B (2029), IOH010001 (2028), INH154003 (2027)', () => {
+      expect(decode('IPX021B')).toBeNull();
+      expect(decode('IOH010001')).toBeNull();
+      expect(decode('INH154003')).toBeNull();
+    });
+
+    it('the todayYear itself decodes, and a later todayYear lets a later year through', () => {
+      expect(decode('IMH154003')!.decodedYear).toBe(2026);
+      const r = matchSerial('INH154003', 'yamaha', { todayYear: 2027 });
+      expect(r!.decodedYear).toBe(2027);
+      expect(r!.decodedMonth).toBe(1);
+      expect(r!.decodedDay).toBe(15);
+    });
+
+    it('a day past the end of its month: HPI310112 (31 February), ILK314003 (31 April)', () => {
+      expect(decode('HPI310112')).toBeNull();
+      expect(decode('ILK314003')).toBeNull();
+      expect(decode('ILJ314003')!.decodedDay).toBe(31); // 31 March exists
+      expect(decode('ILK304003')!.decodedDay).toBe(30); // 30 April exists
+    });
+
+    it('29 February only in a leap year', () => {
+      const leap = decode('IKI294003'); // 2024
+      expect(leap!.decodedYear).toBe(2024);
+      expect(leap!.decodedMonth).toBe(2);
+      expect(leap!.decodedDay).toBe(29);
+      expect(decode('ILI294003')).toBeNull(); // 2025
+      expect(decode('ILI284003')!.decodedDay).toBe(28);
+      expect(decode('IKI304003')).toBeNull(); // 30 February, even in a leap year
+    });
+  });
+
   it.each([
     'GLP103133', // G is not a year letter
     'JLP103133', // J is not a decade letter

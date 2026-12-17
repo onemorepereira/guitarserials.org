@@ -2364,6 +2364,7 @@ BRAND_GUIDES.yamaha = {
         "Yamaha's Taiwan factory used the same three-letter + six-digit layout from 2001, so this format can also be a Taiwan-built guitar; the date reads the same.",
         'Typing 1 for I, or 0 for O in the month letter, is tolerated: the decoder restores the letters before reading them.',
         'Owning a Fender lists the month letters as H–S; Guitarinsite and My Cool Guitars both give X, Y, Z for October–December, which the decoder follows.',
+        "A date that can't exist returns no match: a year after the current one (IOH010001 would be 2028) or a day past the end of its month (HPI310112 would be 31 February). February 29 decodes only in a leap year.",
       ],
     },
     {
@@ -2375,6 +2376,7 @@ BRAND_GUIDES.yamaha = {
       gotchas: [
         'The serial gives the year and month but no day.',
         'The final letter is not decoded.',
+        'A year after the current one returns no match (IPX021B would be October 2029).',
       ],
     },
   ],

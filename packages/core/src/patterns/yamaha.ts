@@ -15,9 +15,16 @@ const YAMAHA_RE = /^([QHI1])([H-Q1])([H-PX-Z10])(?:(\d{2})(\d{4})|(\d{3})([A-Z])
  * People typing a serial (like OCR) confuse I with 1 and O with 0, so those
  * are restored in the three letter positions (0 only in the month, where Q
  * can't be meant). The restore lives here only, not in shared normalisation.
- * Mirrors the scraper's `_match_yamaha` (reverb-scrapper 502bd3c8).
+ * Mirrors the scraper's `_match_yamaha` (reverb-scrapper 502bd3c8), and also
+ * rejects dates that can't exist: a year after `todayYear` (IPX… = 2029) and
+ * a day past the end of its month (HPI31… = 31 February; 29 February only in
+ * leap years).
  */
-export function matchYamaha(text: string, listingYear: number | null): SerialMatch | null {
+export function matchYamaha(
+  text: string,
+  listingYear: number | null,
+  todayYear: number | null,
+): SerialMatch | null {
   const m = text.match(YAMAHA_RE);
   if (!m || /^\d{3}/.test(text)) return null;
 
@@ -26,11 +33,11 @@ export function matchYamaha(text: string, listingYear: number | null): SerialMat
   const mon = (m[3] as string).replace('1', 'I').replace('0', 'O');
 
   const year = 2000 + 10 * YAMAHA_YEAR_LETTERS.indexOf(y1) + YAMAHA_YEAR_LETTERS.indexOf(y2);
-  if (year < 2001) return null;
+  if (year < 2001 || (todayYear !== null && year > todayYear)) return null;
   const month = YAMAHA_MONTH_LETTERS.indexOf(mon) + 1;
 
   const day = m[4] !== undefined ? parseInt(m[4], 10) : null;
-  if (day !== null && (day < 1 || day > 31)) return null;
+  if (day !== null && (day < 1 || day > daysInMonth(year, month))) return null;
 
   return singleCandidateMatch(
     y1 + y2 + mon + text.slice(3),
@@ -40,4 +47,9 @@ export function matchYamaha(text: string, listingYear: number | null): SerialMat
     null,
     { month, day },
   );
+}
+
+function daysInMonth(year: number, month: number): number {
+  // Day 0 of the next month is the last day of this one (UTC, so no DST).
+  return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }

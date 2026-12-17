@@ -77,7 +77,7 @@ const BRAND_MATCHERS: Record<string, BrandMatcher> = {
   esp: (t, y, _h, _c, _ty) => matchEsp(t, y),
   ltd: (t, y, _h, _c, _ty) => matchEsp(t, y),
   'music man': (t, y, _h, _c, _ty) => matchMusicMan(t, y),
-  yamaha: (t, y, _h, _c, _ty) => matchYamaha(t, y),
+  yamaha: (t, y, _h, _c, ty) => matchYamaha(t, y, ty),
 };
 
 /**
