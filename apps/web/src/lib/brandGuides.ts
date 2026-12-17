@@ -1081,12 +1081,6 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
             note: 'SE Acoustic serials begin with CTC, followed by a letter that identifies the year (CTCA = 2017 through CTCG = 2023).',
           },
           {
-            label: 'PRS — Year Identification (official)',
-            url: 'https://support.prsguitars.com/hc/en-us/articles/4408314427547-Year-Identification',
-            kind: 'manufacturer',
-            note: "Unverified: PRS's year-identification article returned 403 when checked, so it is not counted as a source for the CTC letters.",
-          },
-          {
             label: 'Field evidence — PRS CTC serials',
             kind: 'field',
             note: '2026-05-12: 3 CTCF serials from the verified listings database (2026-05-11 audit), all decoding to 2022 (reverb-scrapper 9b2e3fc3).',
