@@ -960,10 +960,10 @@ export const BRAND_GUIDES: Record<string, BrandGuide> = {
       {
         id: 'prs_core_6digit',
         name: 'Core 6-digit sequence without its year prefix',
-        yearRange: '2008+',
+        yearRange: '2005+',
         example: '418292',
         exampleYear: 2025,
-        rule: "A bare 6-digit number starting 1–4 is a set-neck Core sequence whose 2-digit year prefix wasn't captured. The year comes from the set-neck table: PRS's published rows through 2024, then field-evidence rows for the 2023 gap, 2025 (to 420775) and 2026 (to 439118). Example 418292 on a 2025 listing = 2025.",
+        rule: "A bare 6-digit number starting 1–4 (100000–499999) is a set-neck Core sequence whose year prefix wasn't captured: the 2-digit year PRS stamps from 2008, or the single year digit before that. The year comes from the set-neck table: PRS's published rows from 2005 (sequence 100000) through 2024, then field-evidence rows for the 2023 gap, 2025 (to 420775) and 2026 (to 439118). Examples: 110000 = 2006; 418292 on a 2025 listing = 2025.",
         gotchas: [
           'The same string can be a pre-2008 single-digit-year serial (418292 also reads as 1994). With a listing year the closer reading wins; without one the published pre-2008 reading is shown first at review, and this reading is listed as a second candidate. Enter the listing year to resolve it.',
           'Sequences past the last field row (439118) get no year from this reading; with no listing year, the pre-2008 reading stands alone when it fits.',

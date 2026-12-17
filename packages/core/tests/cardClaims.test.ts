@@ -39,3 +39,20 @@ describe('PRS 6-digit serials starting 1–4: the second (sequence) reading', ()
     expect(Math.max(span['3']![1], span['4']![1])).toBe(2026);
   });
 });
+
+describe('prs_core_6digit year range', () => {
+  it('reads 2005–2007 sequences too: 100000 = 2005, 110000 = 2006', () => {
+    expect(decode('100000', 'prs')?.brandFormat).toBe('prs_core_6digit');
+    expect(decode('100000', 'prs')?.decodedYear).toBe(2005);
+    const r = decode('110000', 'prs');
+    expect(r?.brandFormat).toBe('prs_core_6digit');
+    expect(r?.decodedYear).toBe(2006);
+    expect(r?.confidenceTier).toBe('medium');
+  });
+
+  it('418292 on a 2025 listing = 2025', () => {
+    const r = decode('418292', 'prs', { listingYear: 2025 });
+    expect(r?.brandFormat).toBe('prs_core_6digit');
+    expect(r?.decodedYear).toBe(2025);
+  });
+});
